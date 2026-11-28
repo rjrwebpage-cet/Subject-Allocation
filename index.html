@@ -39,7 +39,7 @@
 
     .container {
       width: 100%;
-      max-width: 1020px;
+      max-width: 1060px;
       background: var(--card-bg);
       padding: 32px;
       border-radius: 12px;
@@ -395,6 +395,21 @@
       border-radius: 8px;
     }
 
+    .edit-mode-banner {
+      background: var(--accent);
+      border: 1px dashed var(--primary);
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 18px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
     .student-details-card {
       background: #f8f9fa;
       padding: 18px;
@@ -482,43 +497,49 @@
       </div>
 
       <div class="dashboard-card">
-        <h3>2) Run / View Allocation</h3>
-        <p>Edit CGPAs, run CGPA/random allocation, undo random fill &amp; export Excel.</p>
+        <h3>2) Modify Existing Token</h3>
+        <p>Load an existing token to edit subjects, max seats, student roster, or methods.</p>
+        <button class="btn btn-primary" style="width:100%;" onclick="promptAndOpenModifyToken()">✏️ Modify Token</button>
+      </div>
+
+      <div class="dashboard-card">
+        <h3>3) Run / Manage Allocation</h3>
+        <p>Edit CGPAs, reset student options, run CGPA/random allocation &amp; export Excel.</p>
         <button class="btn btn-success" style="width:100%;" onclick="promptAndOpenAllocationManager()">⚙️ Manage Allocation</button>
       </div>
 
       <div class="dashboard-card">
-        <h3>3) Activate Single Token</h3>
+        <h3>4) Activate Single Token</h3>
         <p>Enable student login and subject selection for a specific token.</p>
         <button class="btn btn-success" style="width:100%;" onclick="toggleSingleTokenStatus(false)">Activate Token</button>
       </div>
 
       <div class="dashboard-card">
-        <h3>4) Deactivate Single Token</h3>
+        <h3>5) Deactivate Single Token</h3>
         <p>Pause student login for a specific token once deadline passes.</p>
         <button class="btn btn-warning" style="width:100%;" onclick="toggleSingleTokenStatus(true)">Deactivate Token</button>
       </div>
 
       <div class="dashboard-card">
-        <h3>5) Delete Single Token</h3>
+        <h3>6) Delete Single Token</h3>
         <p>Permanently erase a specific allotment token from database.</p>
         <button class="btn btn-danger" style="width:100%;" onclick="deleteSingleToken()">Delete Token</button>
       </div>
 
       <div class="dashboard-card">
-        <h3>6) Activate All Tokens</h3>
+        <h3>7) Activate All Tokens</h3>
         <p>Re-enable student access across all allotment tokens at once.</p>
         <button class="btn btn-success" style="width:100%;" onclick="toggleAllTokensStatus(false)">Activate All</button>
       </div>
 
       <div class="dashboard-card">
-        <h3>7) Deactivate All Tokens</h3>
+        <h3>8) Deactivate All Tokens</h3>
         <p>Disable student access across every token in the database.</p>
         <button class="btn btn-warning" style="width:100%;" onclick="toggleAllTokensStatus(true)">Deactivate All</button>
       </div>
 
       <div class="dashboard-card">
-        <h3>8) Delete All Tokens</h3>
+        <h3>9) Delete All Tokens</h3>
         <p>Permanently remove all subject allotment tokens from database.</p>
         <button class="btn btn-danger" style="width:100%;" onclick="deleteAllTokens()">Delete All Tokens</button>
       </div>
@@ -541,25 +562,31 @@
       </div>
 
       <div class="dashboard-card">
-        <h3>2) Run / View Allocation</h3>
-        <p>Edit CGPAs, run CGPA/random allocation, undo random fill &amp; export Excel.</p>
+        <h3>2) Modify Existing Token</h3>
+        <p>Fetch a token to update subjects, seat capacities, student list, or allocation method.</p>
+        <button class="btn btn-primary" style="width:100%;" onclick="promptAndOpenModifyToken()">✏️ Modify Token</button>
+      </div>
+
+      <div class="dashboard-card">
+        <h3>3) Run / Manage Allocation</h3>
+        <p>Edit CGPAs, reset student options, run CGPA/random allocation &amp; export Excel.</p>
         <button class="btn btn-success" style="width:100%;" onclick="promptAndOpenAllocationManager()">⚙️ Manage Allocation</button>
       </div>
 
       <div class="dashboard-card">
-        <h3>3) Activate Token</h3>
+        <h3>4) Activate Token</h3>
         <p>Re-enable student access for a deactivated allotment token.</p>
         <button class="btn btn-success" style="width:100%;" onclick="toggleSingleTokenStatus(false)">Activate Token</button>
       </div>
 
       <div class="dashboard-card">
-        <h3>4) Deactivate Token</h3>
+        <h3>5) Deactivate Token</h3>
         <p>Temporarily close student login for an allotment token.</p>
         <button class="btn btn-warning" style="width:100%;" onclick="toggleSingleTokenStatus(true)">Deactivate Token</button>
       </div>
 
       <div class="dashboard-card">
-        <h3>5) Delete Token</h3>
+        <h3>6) Delete Token</h3>
         <p>Permanently remove an allotment token and its records.</p>
         <button class="btn btn-danger" style="width:100%;" onclick="deleteSingleToken()">Delete Token</button>
       </div>
@@ -570,9 +597,14 @@
     </div>
   </div>
 
-  <!-- 4. CREATE STUDENT SUBJECT ALLOTMENT WIZARD -->
+  <!-- 4. CREATE / MODIFY STUDENT SUBJECT ALLOTMENT WIZARD -->
   <div id="create-allotment-view" class="view">
-    <h2>Create Student Subject Allotment</h2>
+    <h2 id="wizard-view-title">Create Student Subject Allotment</h2>
+
+    <div id="editing-token-banner" class="edit-mode-banner" style="display:none;">
+      <span>✏️ Editing Existing Token: <strong id="editing-token-label">-</strong></span>
+      <button type="button" class="btn btn-secondary" style="flex:unset; padding:6px 14px; font-size:12.5px;" onclick="openCreateAllotmentView()">Switch to New Token</button>
+    </div>
 
     <!-- STEP 1: DEPARTMENT, SEMESTER & SUBJECT TYPES -->
     <div class="panel-box">
@@ -619,7 +651,7 @@
         <label style="color: var(--success); font-weight: 700;">Subject List Excel Template &amp; Upload:</label>
         <p class="field-note">
           1. Set the <strong>Number of Choices Available</strong> and <strong>Max Students per Subject</strong> above.<br>
-          2. Download the Excel template, enter the <strong>Course Code</strong> and <strong>Subject Name</strong> for every row, and upload the saved file.
+          2. Download the Excel template (pre-filled with existing subjects if modifying a token), update <strong>Course Code</strong> and <strong>Subject Name</strong>, and upload the saved file.
         </p>
         <div class="excel-actions-flex">
           <button type="button" class="btn btn-success" style="flex:unset; padding:11px 18px; font-size:14px;" onclick="downloadSubjectExcelTemplate()">📥 Download Subject Template</button>
@@ -645,7 +677,7 @@
       <div class="excel-box" id="student-excel-box" style="display:none;">
         <label style="color: var(--success); font-weight: 700;">Student Roster Excel Template &amp; Upload:</label>
         <p class="field-note">
-          Download the template containing sheets with the exact row count matching each selected class's strength, enter <strong>Student Name</strong> and <strong>KTU ID</strong> (in exact roll order), and upload the file.
+          Download the template (pre-filled with current students if modifying a token), enter or update <strong>Student Name</strong> and <strong>KTU ID</strong> in exact roll order, and upload the file.
         </p>
         <div class="excel-actions-flex">
           <button type="button" class="btn btn-success" style="flex:unset; padding:11px 18px; font-size:14px;" onclick="downloadStudentExcelTemplate()">📥 Download Student Template</button>
@@ -668,16 +700,16 @@
     </div>
 
     <div id="generated-token-banner" class="token-display" style="display:none;">
-      Generated Student Access Token: <span id="new-token-code"></span>
+      Active Student Access Token: <span id="new-token-code"></span>
     </div>
 
     <div style="text-align: center; display: flex; gap: 12px; justify-content: center; margin-top: 20px; flex-wrap: wrap;">
-      <button class="btn btn-success" style="padding: 13px 26px;" onclick="saveAndGenerateAllotmentToken()">Generate &amp; Save Allotment Token</button>
+      <button id="save-allotment-btn" class="btn btn-success" style="padding: 13px 26px;" onclick="saveAndGenerateAllotmentToken()">Generate &amp; Save Allotment Token</button>
       <button class="btn btn-secondary" style="padding: 13px 26px;" onclick="exitStaffSubView()">Back to Control Panel</button>
     </div>
   </div>
 
-  <!-- 5. FACULTY / ADMIN ALLOCATION MANAGER (RUN CGPA / RANDOM FILL / UNDO / EXPORT) -->
+  <!-- 5. FACULTY / ADMIN ALLOCATION MANAGER (RUN CGPA / RANDOM FILL / UNDO / RESET STUDENT / EXPORT) -->
   <div id="allocation-manager-view" class="view">
     <h2 id="mgr-title">Subject Allocation Manager</h2>
 
@@ -691,11 +723,12 @@
 
     <div class="panel-box">
       <div class="step-header">
-        <span>Complete Student Roster &amp; CGPA Editor (Exact Uploaded Order)</span>
+        <span>Complete Student Roster, CGPA Editor &amp; Option Reset</span>
         <button type="button" class="btn btn-primary" style="flex:unset; padding:8px 16px; font-size:13px;" onclick="saveAllEditedCgpas()">💾 Save All Edited CGPAs</button>
       </div>
       <p class="field-note" style="margin-bottom:10px;">
-        Students with <strong>0</strong> or missing CGPA are highlighted in amber. Enter or update any student's CGPA below and click <strong>Save All Edited CGPAs</strong> before running CGPA Merit Allocation.
+        • Students with <strong>0</strong> or missing CGPA are highlighted in amber. Enter or edit CGPA and click <strong>Save All Edited CGPAs</strong>.<br>
+        • Click <strong>🗑 Reset Options</strong> on any student row to delete all subjects/choices entered by that student (freeing their FCFS slot so they can re-select).
       </p>
       <div class="table-wrapper">
         <table class="overview-table">
@@ -851,8 +884,11 @@
   ];
 
   let currentStaffRole = "FACULTY"; // "ADMIN" or "FACULTY"
+  let editingTokenCode = null;      // null when creating new, or "CETXXXX" when modifying
+  let editingExistingTokenData = null;
+
   let uploadedSubjectsByType = {};  // { "Program Elective I": [ { code, name } ] }
-  let uploadedStudentsList = [];    // [ { id, slNo, name, ktuId, className } ]
+  let uploadedStudentsList = [];    // [ { id, order, slNo, name, ktuId, className } ]
 
   let activeManagerToken = "";
   let activeManagerData = null;
@@ -880,7 +916,6 @@
     return String(str).replace(/[^a-zA-Z0-9]/g, "_");
   }
 
-  // Helper: Always return students in their exact entered/uploaded order
   function getOrderedStudentEntries(studentsObj) {
     const entries = Object.entries(studentsObj || {});
     entries.sort((a, b) => {
@@ -1021,16 +1056,8 @@
     }
   }
 
-  /* --- 4. CREATE SUBJECT ALLOTMENT WIZARD --- */
-  function openCreateAllotmentView() {
-    uploadedSubjectsByType = {};
-    uploadedStudentsList = [];
-    document.getElementById('subject-upload-status').innerText = "";
-    document.getElementById('student-upload-status').innerText = "";
-    document.getElementById('subject-excel-input').value = "";
-    document.getElementById('student-excel-input').value = "";
-    document.getElementById('generated-token-banner').style.display = "none";
-
+  /* --- 4. CREATE & MODIFY SUBJECT ALLOTMENT WIZARD --- */
+  function buildWizardCheckboxes() {
     const stContainer = document.getElementById('subject-types-checkboxes');
     stContainer.innerHTML = '';
     SUBJECT_TYPES.forEach(st => {
@@ -1048,10 +1075,115 @@
       lbl.innerHTML = `<input type="checkbox" class="cls-checkbox" value="${cls}" onchange="onClassesChanged()"> <span>${cls}</span>`;
       clsContainer.appendChild(lbl);
     });
+  }
 
+  function openCreateAllotmentView() {
+    editingTokenCode = null;
+    editingExistingTokenData = null;
+    uploadedSubjectsByType = {};
+    uploadedStudentsList = [];
+
+    document.getElementById('wizard-view-title').innerText = "Create Student Subject Allotment";
+    document.getElementById('editing-token-banner').style.display = "none";
+    document.getElementById('save-allotment-btn').innerText = "Generate & Save Allotment Token";
+    document.getElementById('subject-upload-status').innerText = "";
+    document.getElementById('student-upload-status').innerText = "";
+    document.getElementById('subject-excel-input').value = "";
+    document.getElementById('student-excel-input').value = "";
+    document.getElementById('generated-token-banner').style.display = "none";
+
+    buildWizardCheckboxes();
     onSubjectTypesChanged();
     onClassesChanged();
     showView('create-allotment-view');
+  }
+
+  function promptAndOpenModifyToken() {
+    let token = prompt("Enter Subject Allotment Token Number to Modify:");
+    if (!token) return;
+    token = token.trim().toUpperCase();
+
+    db.ref(`allocations/${token}`).once('value').then(snap => {
+      if (!snap.exists()) {
+        alert(`Token ${token} was not found in the database.`);
+        return;
+      }
+
+      const d = snap.val();
+      editingTokenCode = token;
+      editingExistingTokenData = d;
+
+      document.getElementById('wizard-view-title').innerText = `Modify Subject Allotment (${token})`;
+      document.getElementById('editing-token-label').innerText = token;
+      document.getElementById('editing-token-banner').style.display = "flex";
+      document.getElementById('save-allotment-btn').innerText = `Update Token (${token})`;
+      document.getElementById('generated-token-banner').style.display = "none";
+      document.getElementById('subject-excel-input').value = "";
+      document.getElementById('student-excel-input').value = "";
+
+      document.getElementById('alloc-dept').value = d.department || "Civil Engineering";
+      document.getElementById('alloc-sem').value = d.semester || "S6";
+
+      buildWizardCheckboxes();
+
+      // Pre-check saved subject types
+      const savedTypes = d.subjectTypes || Object.keys(d.subjectConfigs || {});
+      document.querySelectorAll('.st-checkbox').forEach(cb => {
+        cb.checked = savedTypes.includes(cb.value);
+      });
+      onSubjectTypesChanged();
+
+      // Populate choices, max students, method, and existing subjects
+      uploadedSubjectsByType = {};
+      let totalLoadedSubs = 0;
+      savedTypes.forEach(st => {
+        const cfg = d.subjectConfigs ? d.subjectConfigs[st] : null;
+        if (!cfg) return;
+        const slug = slugify(st);
+        const subs = cfg.subjects || [];
+        const cEl = document.getElementById(`choices_${slug}`);
+        const mEl = document.getElementById(`max_${slug}`);
+        const aEl = document.getElementById(`method_${slug}`);
+
+        if (cEl) cEl.value = subs.length || 1;
+        if (mEl) mEl.value = cfg.maxStudents || 60;
+        if (aEl) aEl.value = cfg.method || "FCFS";
+
+        uploadedSubjectsByType[st] = subs.map(s => ({ code: s.code, name: s.name }));
+        totalLoadedSubs += subs.length;
+      });
+      document.getElementById('subject-upload-status').innerText =
+        `✓ Loaded ${totalLoadedSubs} existing subject(s). Download template to edit or upload a replacement Excel.`;
+
+      // Pre-check saved classes & strengths
+      const savedClasses = d.classes || [];
+      document.querySelectorAll('.cls-checkbox').forEach(cb => {
+        cb.checked = savedClasses.includes(cb.value);
+      });
+      onClassesChanged();
+
+      savedClasses.forEach(cls => {
+        const sEl = document.getElementById(`strength_${cls}`);
+        if (sEl && d.classStrengths && d.classStrengths[cls]) {
+          sEl.value = d.classStrengths[cls];
+        }
+      });
+
+      // Populate existing students in exact saved order
+      const orderedEntries = getOrderedStudentEntries(d.students);
+      uploadedStudentsList = orderedEntries.map(([sid, sInfo], idx) => ({
+        id: sid,
+        order: sInfo.order || (idx + 1),
+        slNo: sInfo.slNo || (idx + 1),
+        name: sInfo.name,
+        ktuId: sInfo.ktuId,
+        className: sInfo.className
+      }));
+      document.getElementById('student-upload-status').innerText =
+        `✓ Loaded ${uploadedStudentsList.length} existing student(s). Download template to edit or upload a replacement Excel.`;
+
+      showView('create-allotment-view');
+    }).catch(err => alert("Error loading token for editing: " + err.message));
   }
 
   function getSelectedSubjectTypes() {
@@ -1187,8 +1319,11 @@
     selected.forEach(st => {
       const slug = slugify(st);
       const count = parseInt(document.getElementById(`choices_${slug}`).value) || 1;
+      const existingList = uploadedSubjectsByType[st] || [];
+
       for (let i = 1; i <= count; i++) {
-        rows.push([st, i, "", ""]);
+        const prev = existingList[i - 1];
+        rows.push([st, i, prev ? prev.code : "", prev ? prev.name : ""]);
       }
     });
 
@@ -1274,13 +1409,19 @@
     const wb = XLSX.utils.book_new();
     classes.forEach(cls => {
       const strengthEl = document.getElementById(`strength_${cls}`);
-      const strength = Math.max(1, parseInt(strengthEl ? strengthEl.value : 65) || 65);
+      const existingInClass = uploadedStudentsList.filter(s => s.className === cls);
+      const strength = Math.max(
+        1,
+        parseInt(strengthEl ? strengthEl.value : 65) || 65,
+        existingInClass.length
+      );
 
       const rows = [
         ["Class", "Sl No", "Student Name", "KTU ID"]
       ];
       for (let i = 1; i <= strength; i++) {
-        rows.push([cls, i, "", ""]);
+        const prev = existingInClass[i - 1];
+        rows.push([cls, i, prev ? prev.name : "", prev ? prev.ktuId : ""]);
       }
       const ws = XLSX.utils.aoa_to_sheet(rows);
       ws['!cols'] = [
@@ -1357,7 +1498,7 @@
     reader.readAsArrayBuffer(file);
   }
 
-  /* --- 7. SAVE & GENERATE TOKEN (WITH INITIAL RANDOM ALLOCATION IF SELECTED) --- */
+  /* --- 7. SAVE & GENERATE / UPDATE TOKEN --- */
   function generateRandomAllotmentMap(studentIds, subjectsList, maxPerSub) {
     const result = {};
     if (!subjectsList || subjectsList.length === 0 || studentIds.length === 0) return result;
@@ -1429,6 +1570,11 @@
       allStudentIds.push(s.id);
     });
 
+    const isModifying = Boolean(editingTokenCode && editingExistingTokenData);
+    const prevAllocs = isModifying ? (editingExistingTokenData.allocations || {}) : {};
+    const prevAuto = isModifying ? (editingExistingTokenData.autoAssigned || {}) : {};
+    const prevCgpa = isModifying ? (editingExistingTokenData.cgpaSubmissions || {}) : {};
+
     const subjectConfigs = {};
     const allocationsData = {};
     const autoAssignedData = {};
@@ -1442,6 +1588,7 @@
         name: item.name,
         maxStudents: maxStudents
       }));
+      const validCodes = new Set(subjects.map(x => x.code));
 
       subjectConfigs[st] = {
         type: st,
@@ -1450,7 +1597,19 @@
         subjects: subjects
       };
 
-      if (method === "RANDOM") {
+      if (isModifying && prevAllocs[st] && Object.keys(prevAllocs[st]).length > 0) {
+        // Keep existing valid student allocations when modifying an active token
+        const keptAllot = {};
+        const keptAuto = {};
+        Object.entries(prevAllocs[st]).forEach(([sid, code]) => {
+          if (studentsMap[sid] && validCodes.has(code)) {
+            keptAllot[sid] = code;
+            if (prevAuto[st] && prevAuto[st][sid]) keptAuto[sid] = true;
+          }
+        });
+        allocationsData[st] = keptAllot;
+        autoAssignedData[st] = keptAuto;
+      } else if (method === "RANDOM") {
         const randMap = generateRandomAllotmentMap(allStudentIds, subjects, maxStudents);
         allocationsData[st] = randMap;
         const autoFlags = {};
@@ -1459,7 +1618,15 @@
       }
     });
 
-    const token = "CET" + Math.floor(1000 + Math.random() * 9000);
+    // Filter cgpaSubmissions to retain only students still in the updated roster
+    const retainedCgpa = {};
+    if (isModifying) {
+      Object.entries(prevCgpa).forEach(([sid, subObj]) => {
+        if (studentsMap[sid]) retainedCgpa[sid] = subObj;
+      });
+    }
+
+    const token = isModifying ? editingTokenCode : ("CET" + Math.floor(1000 + Math.random() * 9000));
 
     const payload = {
       token: token,
@@ -1472,15 +1639,21 @@
       students: studentsMap,
       allocations: allocationsData,
       autoAssigned: autoAssignedData,
-      cgpaSubmissions: {},
-      disabled: false,
-      createdAt: Date.now()
+      cgpaSubmissions: retainedCgpa,
+      disabled: isModifying ? Boolean(editingExistingTokenData.disabled) : false,
+      createdAt: isModifying ? (editingExistingTokenData.createdAt || Date.now()) : Date.now(),
+      updatedAt: Date.now()
     };
 
     db.ref(`allocations/${token}`).set(payload).then(() => {
       document.getElementById('new-token-code').innerText = token;
       document.getElementById('generated-token-banner').style.display = 'block';
-      alert(`Subject Allotment Token Generated Successfully!\n\nToken: ${token}\nShare this token with your students.`);
+      if (isModifying) {
+        editingExistingTokenData = payload;
+        alert(`Token ${token} Updated Successfully!`);
+      } else {
+        alert(`Subject Allotment Token Generated Successfully!\n\nToken: ${token}\nShare this token with your students.`);
+      }
     }).catch(err => alert("Error saving allotment: " + err.message));
   }
 
@@ -1510,7 +1683,6 @@
       : '<span class="badge-active">Active</span>';
     document.getElementById('mgr-dept-sem').innerText = `${d.department} — ${d.semester}`;
 
-    // Preserve exact entered order
     const studentEntries = getOrderedStudentEntries(d.students);
     document.getElementById('mgr-total-students').innerText = studentEntries.length;
 
@@ -1587,7 +1759,7 @@
       typesContainer.appendChild(block);
     });
 
-    // Render Full Roster Table in Exact Entered Order with Editable CGPA
+    // Render Full Roster Table with CGPA Editor + Delete/Reset Student Options
     const thead = document.getElementById('mgr-roster-head');
     const tbody = document.getElementById('mgr-roster-body');
 
@@ -1595,7 +1767,7 @@
     subjectTypes.forEach(st => {
       headHtml += `<th>${st} (Allotted)</th><th>${st} (Choices)</th>`;
     });
-    headHtml += `</tr>`;
+    headHtml += `<th>Student Options</th></tr>`;
     thead.innerHTML = headHtml;
 
     tbody.innerHTML = '';
@@ -1605,6 +1777,8 @@
       const hasCgpa = subData && subData.cgpa !== undefined && subData.cgpa !== null && subData.cgpa !== "" && Number(subData.cgpa) > 0;
       const rawCgpaVal = (subData && subData.cgpa !== undefined && subData.cgpa !== null) ? subData.cgpa : "";
       const slDisplay = sInfo.slNo || (idx + 1);
+
+      let hasAnyStudentData = Boolean(subData);
 
       let rowHtml = `
         <td>${slDisplay}</td>
@@ -1625,6 +1799,8 @@
 
       subjectTypes.forEach(st => {
         const allottedCode = (d.allocations && d.allocations[st] && d.allocations[st][sid]) ? d.allocations[st][sid] : null;
+        if (allottedCode) hasAnyStudentData = true;
+
         const isAuto = Boolean(d.autoAssigned && d.autoAssigned[st] && d.autoAssigned[st][sid]);
         const subObj = allottedCode ? (d.subjectConfigs[st].subjects.find(x => x.code === allottedCode)) : null;
         const autoTag = isAuto ? `<span class="badge-auto">Random</span>` : '';
@@ -1642,10 +1818,53 @@
         rowHtml += `<td>${allottedText}</td><td style="font-size:0.8rem; color:var(--text-muted);">${choiceText}</td>`;
       });
 
+      rowHtml += `
+        <td>
+          ${hasAnyStudentData
+            ? `<button type="button" class="btn btn-danger" style="flex:unset; padding:5px 10px; font-size:11.5px;" onclick="deleteStudentEnteredOptions('${sid}')">🗑 Reset Options</button>`
+            : `<span style="font-size:0.8rem; color:var(--text-muted);">No entries</span>`
+          }
+        </td>
+      `;
+
       const tr = document.createElement('tr');
       tr.innerHTML = rowHtml;
       tbody.appendChild(tr);
     });
+  }
+
+  /* --- DELETE / RESET A SINGLE STUDENT'S ENTERED OPTIONS & ALLOCATIONS --- */
+  function deleteStudentEnteredOptions(sid) {
+    const d = activeManagerData;
+    const sInfo = d.students ? d.students[sid] : null;
+    const studentLabel = sInfo ? `${sInfo.name} (${sInfo.ktuId})` : sid;
+
+    if (!confirm(`Delete all entered options, CGPA submission, and allotted subjects for ${studentLabel}?\n\nThis will free their selected subject slots so they can re-enter their choices.`)) {
+      return;
+    }
+
+    const updates = {};
+    updates[`cgpaSubmissions/${sid}`] = null;
+
+    const subjectTypes = d.subjectTypes || Object.keys(d.subjectConfigs || {});
+    subjectTypes.forEach(st => {
+      updates[`allocations/${st}/${sid}`] = null;
+      updates[`autoAssigned/${st}/${sid}`] = null;
+    });
+
+    db.ref(`allocations/${activeManagerToken}`).update(updates).then(() => {
+      if (activeManagerData.cgpaSubmissions) delete activeManagerData.cgpaSubmissions[sid];
+      subjectTypes.forEach(st => {
+        if (activeManagerData.allocations && activeManagerData.allocations[st]) {
+          delete activeManagerData.allocations[st][sid];
+        }
+        if (activeManagerData.autoAssigned && activeManagerData.autoAssigned[st]) {
+          delete activeManagerData.autoAssigned[st][sid];
+        }
+      });
+      renderAllocationManager();
+      alert(`All entered options and allocations for ${studentLabel} have been deleted.`);
+    }).catch(err => alert("Error deleting student options: " + err.message));
   }
 
   /* --- 9. FACULTY / ADMIN ENTER OR EDIT STUDENT CGPA --- */
@@ -1724,7 +1943,6 @@
     const allocated = {};
     const applicants = [];
 
-    // Preserve student roster order as tie-breaker for identical CGPAs
     const orderedStudents = getOrderedStudentEntries(d.students);
     orderedStudents.forEach(([sid]) => {
       const entry = d.cgpaSubmissions ? d.cgpaSubmissions[sid] : null;
@@ -1743,7 +1961,6 @@
       return;
     }
 
-    // Sort descending by CGPA (JavaScript sort is stable, keeping original roster order on ties)
     applicants.sort((a, b) => b.cgpa - a.cgpa);
 
     const unallocatedAfterPass1 = [];
@@ -1765,7 +1982,7 @@
 
     const updates = {};
     updates[`allocations/${subjectType}`] = allocated;
-    updates[`autoAssigned/${subjectType}`] = null; // Clear old random flags since CGPA merit ran
+    updates[`autoAssigned/${subjectType}`] = null;
 
     db.ref(`allocations/${activeManagerToken}`).update(updates).then(() => {
       if (!activeManagerData.allocations) activeManagerData.allocations = {};
@@ -1803,7 +2020,6 @@
       return;
     }
 
-    // Shuffle unallotted student IDs
     for (let i = unallottedIds.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [unallottedIds[i], unallottedIds[j]] = [unallottedIds[j], unallottedIds[i]];
@@ -1820,7 +2036,7 @@
       }
       if (counts[subPtr] < subjects[subPtr].maxStudents) {
         currentAllot[sid] = subjects[subPtr].code;
-        currentAuto[sid] = true; // Mark as randomly auto-assigned so it can be undone cleanly
+        currentAuto[sid] = true;
         counts[subPtr]++;
         newlyAssigned++;
         subPtr = (subPtr + 1) % subjects.length;
@@ -1914,7 +2130,6 @@
       ]);
     });
 
-    // Add Subject-Wise Summary Table below student list
     rows.push([], ["SUBJECT-WISE ALLOTMENT SUMMARY"], ["Course Code", "Subject Name", "Allotted Count", "Max Capacity"]);
     cfg.subjects.forEach(sub => {
       let count = 0;
@@ -2001,7 +2216,6 @@
       document.getElementById('stud-portal-sem').innerText = data.semester || "-";
       document.getElementById('student-action-area').style.display = 'none';
 
-      // Populate student dropdown in exact entered order
       const sel = document.getElementById('student-identity-select');
       sel.innerHTML = '<option value="">-- Choose Your Name / KTU ID --</option>';
       const entries = getOrderedStudentEntries(data.students);
@@ -2242,7 +2456,6 @@
       } else if (!committed) {
         alert(`Sorry! ${targetCode} just reached its maximum student limit and froze. Please select another available subject.`);
       } else {
-        // Clear any previous autoAssigned flag if student manually claimed via FCFS
         db.ref(`allocations/${activeStudentToken}/autoAssigned/${subjectType}/${sid}`).remove();
       }
     });
