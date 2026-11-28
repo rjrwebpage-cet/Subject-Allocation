@@ -324,6 +324,21 @@
       cursor: pointer;
     }
 
+    .strength-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .strength-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+
     .excel-box {
       background: #e6f4ea;
       border: 1px dashed var(--success);
@@ -425,7 +440,7 @@
             </tr>
           </thead>
           <tbody id="admin-tokens-table-body">
-            <tr><td colspan="6" style="text-align:center; color: var(--text-muted);">Loading tokens...</td></tr>
+            <tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Loading tokens...</td></tr>
           </tbody>
         </table>
       </div>
@@ -587,16 +602,22 @@
       </div>
     </div>
 
-    <!-- STEP 3: STUDENT CLASSES & STUDENT EXCEL -->
+    <!-- STEP 3: STUDENT CLASSES, STRENGTH & STUDENT EXCEL -->
     <div class="panel-box">
-      <div class="step-header">Step 3: Select Student Classes &amp; Upload Student Roster</div>
+      <div class="step-header">Step 3: Select Student Classes, Strength &amp; Upload Student Roster</div>
       <label>Select Class(es) for this Allotment (Multiple selections allowed):</label>
       <div class="checkbox-grid" id="class-checkboxes"></div>
+
+      <!-- Per-Class Student Strength Inputs -->
+      <div id="class-strengths-wrapper" style="display:none; margin-top:16px;">
+        <label>Specify Student Strength for Each Selected Class:</label>
+        <div class="strength-grid" id="class-strengths-container"></div>
+      </div>
 
       <div class="excel-box" id="student-excel-box" style="display:none;">
         <label style="color: var(--success); font-weight: 700;">Student Roster Excel Template &amp; Upload:</label>
         <p class="field-note">
-          Download the template containing sheets/sections for each selected class, enter <strong>Student Name</strong> and <strong>KTU ID</strong>, and upload the file.
+          Download the template containing sheets with the exact row count matching each selected class's strength, enter <strong>Student Name</strong> and <strong>KTU ID</strong>, and upload the file.
         </p>
         <div class="excel-actions-flex">
           <button type="button" class="btn btn-success" style="flex:unset; padding:11px 18px; font-size:14px;" onclick="downloadStudentExcelTemplate()">📥 Download Student Template</button>
@@ -796,7 +817,7 @@
   ];
 
   let currentStaffRole = "FACULTY"; // "ADMIN" or "FACULTY"
-  let uploadedSubjectsByType = {};  // { "Program Elective I": [ { code, name, maxStudents } ] }
+  let uploadedSubjectsByType = {};  // { "Program Elective I": [ { code, name } ] }
   let uploadedStudentsList = [];    // [ { id, name, ktuId, className } ]
 
   let activeManagerToken = "";
@@ -1076,7 +1097,38 @@
 
   function onClassesChanged() {
     const selected = getSelectedClasses();
-    document.getElementById('student-excel-box').style.display = selected.length > 0 ? 'block' : 'none';
+    const strengthWrapper = document.getElementById('class-strengths-wrapper');
+    const strengthContainer = document.getElementById('class-strengths-container');
+    const excelBox = document.getElementById('student-excel-box');
+
+    if (selected.length === 0) {
+      strengthWrapper.style.display = 'none';
+      excelBox.style.display = 'none';
+      strengthContainer.innerHTML = '';
+      return;
+    }
+
+    // Preserve any already typed strength values
+    const prevStrengths = {};
+    selected.forEach(cls => {
+      const el = document.getElementById(`strength_${cls}`);
+      if (el) prevStrengths[cls] = el.value;
+    });
+
+    strengthWrapper.style.display = 'block';
+    excelBox.style.display = 'block';
+    strengthContainer.innerHTML = '';
+
+    selected.forEach(cls => {
+      const val = prevStrengths[cls] || 65;
+      const card = document.createElement('div');
+      card.className = 'strength-card';
+      card.innerHTML = `
+        <label for="strength_${cls}" style="margin-bottom:6px; color:var(--primary-dark);">${cls} Student Strength:</label>
+        <input type="number" id="strength_${cls}" value="${val}" min="1" max="300" placeholder="65">
+      `;
+      strengthContainer.appendChild(card);
+    });
   }
 
   /* --- 5. SUBJECT EXCEL TEMPLATE DOWNLOAD & UPLOAD --- */
@@ -1180,10 +1232,13 @@
 
     const wb = XLSX.utils.book_new();
     classes.forEach(cls => {
+      const strengthEl = document.getElementById(`strength_${cls}`);
+      const strength = Math.max(1, parseInt(strengthEl ? strengthEl.value : 65) || 65);
+
       const rows = [
         ["Class", "Sl No", "Student Name", "KTU ID"]
       ];
-      for (let i = 1; i <= 70; i++) {
+      for (let i = 1; i <= strength; i++) {
         rows.push([cls, i, "", ""]);
       }
       const ws = XLSX.utils.aoa_to_sheet(rows);
@@ -1262,7 +1317,6 @@
     const result = {};
     if (!subjectsList || subjectsList.length === 0 || studentIds.length === 0) return result;
 
-    // Shuffle student IDs (Fisher-Yates)
     const shuffled = [...studentIds];
     for (let i = shuffled.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -1311,6 +1365,12 @@
       return;
     }
 
+    const classStrengths = {};
+    selectedClasses.forEach(cls => {
+      const el = document.getElementById(`strength_${cls}`);
+      classStrengths[cls] = Math.max(1, parseInt(el ? el.value : 65) || 65);
+    });
+
     const studentsMap = {};
     const allStudentIds = [];
     uploadedStudentsList.forEach(s => {
@@ -1354,6 +1414,7 @@
       department: department,
       semester: semester,
       classes: selectedClasses,
+      classStrengths: classStrengths,
       subjectTypes: selectedTypes,
       subjectConfigs: subjectConfigs,
       students: studentsMap,
@@ -1397,7 +1458,12 @@
     document.getElementById('mgr-dept-sem').innerText = `${d.department} — ${d.semester}`;
     const studentEntries = Object.entries(d.students || {});
     document.getElementById('mgr-total-students').innerText = studentEntries.length;
-    document.getElementById('mgr-classes').innerText = (d.classes || []).join(", ");
+
+    const classLabels = (d.classes || []).map(c => {
+      const str = d.classStrengths && d.classStrengths[c] ? ` (Strength: ${d.classStrengths[c]})` : "";
+      return `${c}${str}`;
+    });
+    document.getElementById('mgr-classes').innerText = classLabels.join(", ");
 
     const typesContainer = document.getElementById('mgr-subject-types-container');
     typesContainer.innerHTML = '';
@@ -1533,10 +1599,8 @@
       return;
     }
 
-    // Sort applicants descending by CGPA
     applicants.sort((a, b) => b.cgpa - a.cgpa);
 
-    // Pass 1: Allocate 1st Choice by highest CGPA up to max capacity
     const unallocatedAfterPass1 = [];
     applicants.forEach(app => {
       if (app.choice1 && countMap[app.choice1] !== undefined && countMap[app.choice1] < maxMap[app.choice1]) {
@@ -1547,7 +1611,6 @@
       }
     });
 
-    // Pass 2: Allocate 2nd Choice for those whose 1st choice was full (still in CGPA order)
     unallocatedAfterPass1.forEach(app => {
       if (app.choice2 && countMap[app.choice2] !== undefined && countMap[app.choice2] < maxMap[app.choice2]) {
         allocated[app.sid] = app.choice2;
@@ -1585,7 +1648,6 @@
       return;
     }
 
-    // Shuffle unallotted student IDs
     for (let i = unallottedIds.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [unallottedIds[i], unallottedIds[j]] = [unallottedIds[j], unallottedIds[i]];
@@ -1685,7 +1747,6 @@
       document.getElementById('stud-portal-sem').innerText = data.semester || "-";
       document.getElementById('student-action-area').style.display = 'none';
 
-      // Populate student selector
       const sel = document.getElementById('student-identity-select');
       sel.innerHTML = '<option value="">-- Choose Your Name / KTU ID --</option>';
       const entries = Object.entries(data.students || {});
@@ -1698,7 +1759,6 @@
         sel.appendChild(opt);
       });
 
-      // Attach real-time listener so FCFS live counts update automatically
       if (activeStudentRef) activeStudentRef.off();
       activeStudentRef = db.ref(`allocations/${token}`);
       activeStudentRef.on('value', liveSnap => {
@@ -1774,7 +1834,6 @@
           </div>
         `;
       } else if (method === "FCFS") {
-        // Count live seats per subject
         const counts = {};
         cfg.subjects.forEach(s => counts[s.code] = 0);
         Object.values(currentAllot).forEach(code => {
