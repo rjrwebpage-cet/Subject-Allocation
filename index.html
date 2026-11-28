@@ -1,0 +1,1976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CET Subject Allocation Portal</title>
+
+  <!-- SheetJS (xlsx) Library for Excel Template Generation & Upload -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <!-- Firebase SDKs (Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+  <style>
+    :root {
+      --primary: #1a73e8;
+      --primary-dark: #1557b0;
+      --bg: #f8f9fa;
+      --card-bg: #ffffff;
+      --text: #202124;
+      --text-muted: #5f6368;
+      --border: #dadce0;
+      --danger: #d93025;
+      --success: #188038;
+      --accent: #e8f0fe;
+      --warning: #f2994a;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 24px 12px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--card-bg);
+      padding: 32px;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+      border: 1px solid var(--border);
+      box-sizing: border-box;
+    }
+
+    h1, h2, h3 {
+      text-align: center;
+      color: var(--primary-dark);
+      margin-top: 0;
+      font-weight: 700;
+    }
+
+    h2 {
+      font-size: 1.5rem;
+      margin-bottom: 24px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--accent);
+    }
+
+    h3 {
+      font-size: 1.15rem;
+      margin-bottom: 12px;
+    }
+
+    .menu-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-width: 520px;
+      margin: 25px auto 0 auto;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+    }
+
+    .button-row button, .btn {
+      flex: 1;
+      padding: 14px 20px;
+      font-size: 15px;
+      font-weight: 600;
+      border-radius: 8px;
+      border: none;
+      color: white;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    .button-row button:active, .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary { background-color: var(--primary); }
+    .btn-primary:hover { background-color: var(--primary-dark); }
+
+    .btn-danger { background-color: var(--danger); }
+    .btn-danger:hover { background-color: #b3261e; }
+
+    .btn-success { background-color: var(--success); }
+    .btn-success:hover { background-color: #13652b; }
+
+    .btn-warning { background-color: var(--warning); }
+    .btn-warning:hover { background-color: #d88033; }
+
+    .btn-secondary { background-color: #5f6368; }
+    .btn-secondary:hover { background-color: #474a4d; }
+
+    .view { display: none; }
+    .active { display: block; }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin: 20px 0;
+    }
+
+    .dashboard-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      text-align: center;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .dashboard-card:hover {
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(26, 115, 232, 0.1);
+    }
+
+    .dashboard-card h3 {
+      font-size: 1.05rem;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+
+    .dashboard-card p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin-top: 12px;
+    }
+
+    .overview-container {
+      background: #fafafa;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+
+    .overview-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #ffffff;
+    }
+
+    .overview-table th, .overview-table td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
+    .overview-table th {
+      background-color: var(--accent);
+      color: var(--primary-dark);
+      font-weight: 700;
+    }
+
+    .badge-active {
+      color: var(--success);
+      font-weight: bold;
+      background: #e6f4ea;
+      padding: 4px 8px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .badge-disabled {
+      color: var(--danger);
+      font-weight: bold;
+      background: #fce8e6;
+      padding: 4px 8px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .badge-info {
+      color: var(--primary-dark);
+      font-weight: bold;
+      background: var(--accent);
+      padding: 4px 8px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 16px;
+    }
+
+    .form-row .form-group {
+      flex: 1;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+      background-color: #fcfcfc;
+      box-sizing: border-box;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus, input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      background-color: #fff;
+    }
+
+    .field-note {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      margin-bottom: 0;
+    }
+
+    .status-badge {
+      text-align: center;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      background: #e6f4ea;
+      color: var(--success);
+      border-radius: 20px;
+      margin-bottom: 20px;
+      display: inline-block;
+    }
+
+    .header-badge-container {
+      text-align: center;
+    }
+
+    .panel-box {
+      border: 1px solid var(--border);
+      background: #fafafa;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+
+    .step-header {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin-bottom: 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .checkbox-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .checkbox-card:hover {
+      border-color: var(--primary);
+      background: var(--accent);
+    }
+
+    .checkbox-card input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .excel-box {
+      background: #e6f4ea;
+      border: 1px dashed var(--success);
+      padding: 16px 20px;
+      border-radius: 8px;
+      margin-top: 14px;
+    }
+
+    .excel-actions-flex {
+      display: flex;
+      gap: 12px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .token-display {
+      background: #e6f4ea;
+      border: 2px dashed var(--success);
+      padding: 18px;
+      text-align: center;
+      font-size: 1.25rem;
+      font-weight: bold;
+      color: var(--success);
+      margin: 20px 0;
+      border-radius: 8px;
+    }
+
+    .student-details-card {
+      background: #f8f9fa;
+      padding: 18px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+    }
+
+    .student-details-card p {
+      margin: 6px 0;
+    }
+
+    .subject-type-block {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--primary);
+      border-radius: 8px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 640px) {
+      .form-row {
+        flex-direction: column;
+        gap: 0;
+      }
+      .container {
+        padding: 20px 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>CET Subject Allocation Portal</h1>
+  <div class="header-badge-container">
+    <div id="sync-status" class="status-badge">✓ Connected to Firebase Realtime Database</div>
+  </div>
+
+  <!-- 1. INITIAL ACCESS MODE VIEW -->
+  <div id="initial-view" class="view active">
+    <h2>Select Access Mode</h2>
+    <div class="menu-rows">
+      <div class="button-row">
+        <button class="btn-danger" onclick="showAdminLoginModal()">Admin Login</button>
+        <button class="btn-secondary" onclick="showFacultyLoginModal()">Faculty Login</button>
+      </div>
+      <div class="button-row">
+        <button class="btn-primary" onclick="showStudentTokenModal()">Student Login (Enter Token)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. ADMIN CONTROL PANEL -->
+  <div id="admin-dashboard-view" class="view">
+    <h2>Admin Control Panel</h2>
+
+    <div class="overview-container">
+      <h3 style="margin-bottom: 8px;">All Running &amp; Saved Tokens</h3>
+      <div class="table-wrapper">
+        <table class="overview-table">
+          <thead>
+            <tr>
+              <th>Token</th>
+              <th>Department</th>
+              <th>Semester</th>
+              <th>Subject Types</th>
+              <th>Students</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="admin-tokens-table-body">
+            <tr><td colspan="6" style="text-align:center; color: var(--text-muted);">Loading tokens...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="dashboard-grid">
+      <div class="dashboard-card">
+        <h3>1) Create Subject Allotment</h3>
+        <p>Configure subjects, upload student lists, set allocation methods &amp; generate token.</p>
+        <button class="btn btn-primary" style="width:100%;" onclick="openCreateAllotmentView()">+ Create Allotment</button>
+      </div>
+
+      <div class="dashboard-card">
+        <h3>2) Run / View Allocation</h3>
+        <p>View student choices, run CGPA allocation, or random-fill remaining students.</p>
+        <button class="btn btn-success" style="width:100%;" onclick="promptAndOpenAllocationManager()">⚙️ Manage Allocation</button>
+      </div>
+
+      <div class="dashboard-card">
+        <h3>3) Activate Single Token</h3>
+        <p>Enable student login and subject selection for a specific token.</p>
+        <button class="btn btn-success" style="width:100%;" onclick="toggleSingleTokenStatus(false)">Activate Token</button>
+      </div>
+
+      <div class="dashboard-card">
+        <h3>4) Deactivate Single Token</h3>
+        <p>Pause student login for a specific token once deadline passes.</p>
+        <button class="btn btn-warning" style="width:100%;" onclick="toggleSingleTokenStatus(true)">Deactivate Token</button>
+      </div>
+
+      <div class="dashboard-card">
+        <h3>5) Delete Single Token</h3>
+        <p>Permanently erase a specific allotment token from database.</p>
+        <button class="btn btn-danger" style="width:100%;" onclick="deleteSingleToken()">Delete Token</button>
+      </div>
+
+      <div class="dashboard-card">
+        <h3>6) Activate All Tokens</h3>
+        <p>Re-enable student access across all allotment tokens at once.</p>
+        <button class="btn btn-success" style="width:100%;" onclick="toggleAllTokensStatus(false)">Activate All</button>
+      </div>
+
+      <div class="dashboard-card">
+        <h3>7) Deactivate All Tokens</h3>
+        <p>Disable student access across every token in the database.</p>
+        <button class="btn btn-warning" style="width:100%;" onclick="toggleAllTokensStatus(true)">Deactivate All</button>
+      </div>
+
+      <div class="dashboard-card">
+        <h3>8) Delete All Tokens</h3>
+        <p>Permanently remove all subject allotment tokens from database.</p>
+        <button class="btn btn-danger" style="width:100%;" onclick="deleteAllTokens()">Delete All Tokens</button>
+      </div>
+    </div>
+
+    <div style="text-align: center; margin-top: 24px;">
+      <button class="btn btn-secondary" style="padding: 10px 24px;" onclick="showView('initial-view')">Exit Admin Panel</button>
+    </div>
+  </div>
+
+  <!-- 3. FACULTY CONTROL PANEL -->
+  <div id="faculty-dashboard-view" class="view">
+    <h2>Faculty Control Panel</h2>
+
+    <div class="dashboard-grid">
+      <div class="dashboard-card">
+        <h3>1) Create Subject Allotment</h3>
+        <p>Configure electives/honours/minor, upload student lists &amp; generate token.</p>
+        <button class="btn btn-primary" style="width:100%;" onclick="openCreateAllotmentView()">+ Create Allotment</button>
+      </div>
+
+      <div class="dashboard-card">
+        <h3>2) Run / View Allocation</h3>
+        <p>Inspect student choices, run CGPA allotment, or auto-assign unallotted students.</p>
+        <button class="btn btn-success" style="width:100%;" onclick="promptAndOpenAllocationManager()">⚙️ Manage Allocation</button>
+      </div>
+
+      <div class="dashboard-card">
+        <h3>3) Activate Token</h3>
+        <p>Re-enable student access for a deactivated allotment token.</p>
+        <button class="btn btn-success" style="width:100%;" onclick="toggleSingleTokenStatus(false)">Activate Token</button>
+      </div>
+
+      <div class="dashboard-card">
+        <h3>4) Deactivate Token</h3>
+        <p>Temporarily close student login for an allotment token.</p>
+        <button class="btn btn-warning" style="width:100%;" onclick="toggleSingleTokenStatus(true)">Deactivate Token</button>
+      </div>
+
+      <div class="dashboard-card">
+        <h3>5) Delete Token</h3>
+        <p>Permanently remove an allotment token and its records.</p>
+        <button class="btn btn-danger" style="width:100%;" onclick="deleteSingleToken()">Delete Token</button>
+      </div>
+    </div>
+
+    <div style="text-align: center; margin-top: 24px;">
+      <button class="btn btn-secondary" style="padding: 10px 24px;" onclick="showView('initial-view')">Exit Faculty Panel</button>
+    </div>
+  </div>
+
+  <!-- 4. CREATE STUDENT SUBJECT ALLOTMENT WIZARD -->
+  <div id="create-allotment-view" class="view">
+    <h2>Create Student Subject Allotment</h2>
+
+    <!-- STEP 1: DEPARTMENT, SEMESTER & SUBJECT TYPES -->
+    <div class="panel-box">
+      <div class="step-header">Step 1: Department, Semester &amp; Subject Types</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Department:</label>
+          <select id="alloc-dept">
+            <option value="Civil Engineering">Civil Engineering</option>
+            <option value="Mechanical Engineering">Mechanical Engineering</option>
+            <option value="Electrical & Electronics Engineering">Electrical &amp; Electronics Engineering</option>
+            <option value="Electronics & Communication Engineering">Electronics &amp; Communication Engineering</option>
+            <option value="Computer Science & Engineering">Computer Science &amp; Engineering</option>
+            <option value="Architecture">Architecture</option>
+            <option value="MCA">MCA</option>
+            <option value="MBA">MBA</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Semester:</label>
+          <select id="alloc-sem">
+            <option value="S3">S3</option>
+            <option value="S4">S4</option>
+            <option value="S5">S5</option>
+            <option value="S6" selected>S6</option>
+            <option value="S7">S7</option>
+            <option value="S8">S8</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:0;">
+        <label>Select Type(s) of Subject (Multiple selections allowed):</label>
+        <div class="checkbox-grid" id="subject-types-checkboxes"></div>
+      </div>
+    </div>
+
+    <!-- STEP 2: NUMBER OF CHOICES, MAX STUDENTS & SUBJECT EXCEL -->
+    <div class="panel-box" id="step2-subjects-panel" style="display:none;">
+      <div class="step-header">Step 2: Number of Choices, Max Capacity &amp; Subject List (Excel)</div>
+      <div id="subject-type-configs-container"></div>
+
+      <div class="excel-box">
+        <label style="color: var(--success); font-weight: 700;">Subject List Excel Template &amp; Upload:</label>
+        <p class="field-note">
+          1. Set the <strong>Number of Choices Available</strong> and <strong>Max Students per Subject</strong> above.<br>
+          2. Download the Excel template, enter the <strong>Course Code</strong> and <strong>Subject Name</strong> for every row, and upload the saved file.
+        </p>
+        <div class="excel-actions-flex">
+          <button type="button" class="btn btn-success" style="flex:unset; padding:11px 18px; font-size:14px;" onclick="downloadSubjectExcelTemplate()">📥 Download Subject Template</button>
+          <input type="file" id="subject-excel-input" accept=".xlsx, .xls" style="display:none;" onchange="handleSubjectExcelUpload(event)">
+          <button type="button" class="btn btn-primary" style="flex:unset; padding:11px 18px; font-size:14px;" onclick="document.getElementById('subject-excel-input').click()">📤 Upload Filled Subjects</button>
+        </div>
+        <div id="subject-upload-status" style="font-size:0.85rem; margin-top:10px; font-weight:700; color:var(--primary-dark);"></div>
+      </div>
+    </div>
+
+    <!-- STEP 3: STUDENT CLASSES & STUDENT EXCEL -->
+    <div class="panel-box">
+      <div class="step-header">Step 3: Select Student Classes &amp; Upload Student Roster</div>
+      <label>Select Class(es) for this Allotment (Multiple selections allowed):</label>
+      <div class="checkbox-grid" id="class-checkboxes"></div>
+
+      <div class="excel-box" id="student-excel-box" style="display:none;">
+        <label style="color: var(--success); font-weight: 700;">Student Roster Excel Template &amp; Upload:</label>
+        <p class="field-note">
+          Download the template containing sheets/sections for each selected class, enter <strong>Student Name</strong> and <strong>KTU ID</strong>, and upload the file.
+        </p>
+        <div class="excel-actions-flex">
+          <button type="button" class="btn btn-success" style="flex:unset; padding:11px 18px; font-size:14px;" onclick="downloadStudentExcelTemplate()">📥 Download Student Template</button>
+          <input type="file" id="student-excel-input" accept=".xlsx, .xls" style="display:none;" onchange="handleStudentExcelUpload(event)">
+          <button type="button" class="btn btn-primary" style="flex:unset; padding:11px 18px; font-size:14px;" onclick="document.getElementById('student-excel-input').click()">📤 Upload Filled Students</button>
+        </div>
+        <div id="student-upload-status" style="font-size:0.85rem; margin-top:10px; font-weight:700; color:var(--primary-dark);"></div>
+      </div>
+    </div>
+
+    <!-- STEP 4: METHOD OF STUDENT ALLOCATION -->
+    <div class="panel-box" id="step4-methods-panel" style="display:none;">
+      <div class="step-header">Step 4: Method of Student Allocation (Per Subject Type)</div>
+      <p class="field-note" style="margin-bottom:14px;">
+        <strong>Random Allocation:</strong> Immediately distributes uploaded students equally across subjects within max capacity.<br>
+        <strong>First Come - First Served:</strong> Students log in with the token and claim live open slots (subjects freeze when full; students may switch choices).<br>
+        <strong>CGPA:</strong> Students log in with the token, enter their CGPA, and submit 1st &amp; 2nd choices for faculty-triggered merit allocation.
+      </p>
+      <div id="allocation-methods-container"></div>
+    </div>
+
+    <div id="generated-token-banner" class="token-display" style="display:none;">
+      Generated Student Access Token: <span id="new-token-code"></span>
+    </div>
+
+    <div style="text-align: center; display: flex; gap: 12px; justify-content: center; margin-top: 20px; flex-wrap: wrap;">
+      <button class="btn btn-success" style="padding: 13px 26px;" onclick="saveAndGenerateAllotmentToken()">Generate &amp; Save Allotment Token</button>
+      <button class="btn btn-secondary" style="padding: 13px 26px;" onclick="exitStaffSubView()">Back to Control Panel</button>
+    </div>
+  </div>
+
+  <!-- 5. FACULTY / ADMIN ALLOCATION MANAGER (RUN CGPA / RANDOM FILL / EXPORT) -->
+  <div id="allocation-manager-view" class="view">
+    <h2 id="mgr-title">Subject Allocation Manager</h2>
+
+    <div class="student-details-card">
+      <p><strong>Token:</strong> <span id="mgr-token" style="color:var(--primary); font-weight:bold;">-</span> | <strong>Status:</strong> <span id="mgr-status">-</span></p>
+      <p><strong>Department &amp; Semester:</strong> <span id="mgr-dept-sem">-</span></p>
+      <p><strong>Total Students in Pool:</strong> <span id="mgr-total-students">0</span> | <strong>Classes:</strong> <span id="mgr-classes">-</span></p>
+    </div>
+
+    <div id="mgr-subject-types-container"></div>
+
+    <div class="panel-box">
+      <div class="step-header">Complete Student Allocation &amp; Preference Roster</div>
+      <div class="table-wrapper">
+        <table class="overview-table">
+          <thead id="mgr-roster-head"></thead>
+          <tbody id="mgr-roster-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div style="text-align: center; display: flex; gap: 12px; justify-content: center; margin-top: 20px; flex-wrap: wrap;">
+      <button class="btn btn-success" style="padding: 12px 22px;" onclick="downloadFinalAllocationExcel()">📊 Download Allocation Excel</button>
+      <button class="btn btn-secondary" style="padding: 12px 22px;" onclick="exitStaffSubView()">Back to Control Panel</button>
+    </div>
+  </div>
+
+  <!-- 6. STUDENT PORTAL VIEW -->
+  <div id="student-portal-view" class="view">
+    <h2>Student Subject Allotment Portal</h2>
+
+    <div class="student-details-card">
+      <p><strong>Token:</strong> <span id="stud-portal-token" style="color:var(--primary); font-weight:bold;">-</span> | <strong>Department:</strong> <span id="stud-portal-dept">-</span> (<span id="stud-portal-sem">-</span>)</p>
+      <div class="form-group" style="margin-top: 14px; margin-bottom: 0;">
+        <label>Select Your Name &amp; KTU ID from the Student Pool:</label>
+        <select id="student-identity-select" onchange="onStudentIdentitySelected()">
+          <option value="">-- Choose Your Name / KTU ID --</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="student-action-area" style="display:none;"></div>
+
+    <div style="text-align: center; margin-top: 24px;">
+      <button class="btn btn-secondary" style="padding: 10px 24px;" onclick="exitStudentPortal()">Exit Student Portal</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // FIREBASE CONFIGURATION (subject-allocation)
+  const firebaseConfig = {
+    apiKey: "AIzaSyAdhRcsBTaHRuEcfK8ixfOnxDKpZQozmSo",
+    authDomain: "subject-allocation.firebaseapp.com",
+    databaseURL: "https://subject-allocation-default-rtdb.firebaseio.com",
+    projectId: "subject-allocation",
+    storageBucket: "subject-allocation.firebasestorage.app",
+    messagingSenderId: "83090750943",
+    appId: "1:83090750943:web:c52c16b7aef115c6b2586a",
+    measurementId: "G-NS8ZPS1DDY"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+
+  // SHA-256 Helper (HTTPS WebCrypto with pure-JS fallback for file://)
+  async function sha256(ascii) {
+    if (window.crypto && window.crypto.subtle) {
+      const msgBuffer = new TextEncoder().encode(ascii);
+      const hashBuffer = await window.crypto.subtle.digest('SHA-256', msgBuffer);
+      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    function rightRotate(value, amount) {
+      return (value >>> amount) | (value << (32 - amount));
+    }
+    const mathPow = Math.pow;
+    const maxWord = mathPow(2, 32);
+    let result = '';
+    const words = [];
+    const asciiBitLength = ascii.length * 8;
+    let hash = sha256.h = sha256.h || [];
+    const k = sha256.k = sha256.k || [];
+    let primeCounter = k.length;
+    const isComposite = {};
+    for (let candidate = 2; primeCounter < 64; candidate++) {
+      if (!isComposite[candidate]) {
+        for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+        hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+        k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+      }
+    }
+    ascii += '\x80';
+    while (ascii.length % 64 - 56) ascii += '\x00';
+    for (let i = 0; i < ascii.length; i++) {
+      const j = ascii.charCodeAt(i);
+      words[i >> 2] |= j << ((3 - i) % 4) * 8;
+    }
+    words[words.length] = ((asciiBitLength / maxWord) | 0);
+    words[words.length] = (asciiBitLength);
+    for (let j = 0; j < words.length;) {
+      const w = words.slice(j, j += 16);
+      const oldHash = hash;
+      hash = hash.slice(0, 8);
+      for (let i = 0; i < 64; i++) {
+        const w15 = w[i - 15], w2 = w[i - 2];
+        const a = hash[0], e = hash[4];
+        const temp1 = hash[7]
+          + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+          + ((e & hash[5]) ^ ((~e) & hash[6]))
+          + k[i]
+          + (w[i] = (i < 16) ? w[i] : (
+            w[i - 16]
+            + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+            + w[i - 7]
+            + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+          ) | 0);
+        const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+          + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+        hash = [(temp1 + temp2) | 0].concat(hash);
+        hash[4] = (hash[4] + temp1) | 0;
+      }
+      for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+    }
+    for (let i = 0; i < 8; i++) {
+      for (let j = 3; j + 1; j--) {
+        const b = (hash[i] >> (j * 8)) & 255;
+        result += ((b < 16) ? 0 : '') + b.toString(16);
+      }
+    }
+    return result;
+  }
+
+  let ADMIN_PASS_HASH = "";
+  let FACULTY_PASS_HASH = "";
+
+  async function ensureAuthHashes() {
+    if (ADMIN_PASS_HASH && FACULTY_PASS_HASH) return;
+    const decode = arr => arr.map(c => String.fromCharCode(c)).join('');
+    const aCodes = [82,82,64,67,69,84,95,67,105,118,105,108,64,50,48,50,54];
+    const fCodes = [67,69,84,95,67,105,118,105,108,64,50,48,50,54];
+    ADMIN_PASS_HASH = await sha256(decode(aCodes));
+    FACULTY_PASS_HASH = await sha256(decode(fCodes));
+  }
+  ensureAuthHashes();
+
+  // CONSTANTS & STATE
+  const SUBJECT_TYPES = [
+    "Program Elective I",
+    "Program Elective II",
+    "Program Elective III",
+    "Program Elective IV",
+    "Program Elective V",
+    "Open Elective",
+    "Honours",
+    "Minor"
+  ];
+
+  const STUDENT_CLASSES = [
+    "S3C1", "S3C2",
+    "S4C1", "S4C2",
+    "S5C1", "S5C2",
+    "S6C1", "S6C2",
+    "S7C1", "S7C2",
+    "S8C1", "S8C2"
+  ];
+
+  let currentStaffRole = "FACULTY"; // "ADMIN" or "FACULTY"
+  let uploadedSubjectsByType = {};  // { "Program Elective I": [ { code, name, maxStudents } ] }
+  let uploadedStudentsList = [];    // [ { id, name, ktuId, className } ]
+
+  let activeManagerToken = "";
+  let activeManagerData = null;
+
+  let activeStudentToken = "";
+  let activeStudentData = null;
+  let activeStudentRef = null;
+  let selectedStudentId = "";
+
+  function showView(viewId) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+  }
+
+  function exitStaffSubView() {
+    if (currentStaffRole === "ADMIN") {
+      loadAdminTokenSummary();
+      showView('admin-dashboard-view');
+    } else {
+      showView('faculty-dashboard-view');
+    }
+  }
+
+  function slugify(str) {
+    return String(str).replace(/[^a-zA-Z0-9]/g, "_");
+  }
+
+  /* --- 1. LOGIN HANDLERS --- */
+  async function showAdminLoginModal() {
+    const pass = prompt("Enter Master Admin Password:");
+    if (pass === null) return;
+    await ensureAuthHashes();
+    if ((await sha256(pass.trim())) === ADMIN_PASS_HASH) {
+      currentStaffRole = "ADMIN";
+      loadAdminTokenSummary();
+      showView('admin-dashboard-view');
+    } else {
+      alert("Incorrect Admin Password!");
+    }
+  }
+
+  async function showFacultyLoginModal() {
+    const pass = prompt("Enter Faculty Access Password:");
+    if (pass === null) return;
+    await ensureAuthHashes();
+    if ((await sha256(pass.trim())) === FACULTY_PASS_HASH) {
+      currentStaffRole = "FACULTY";
+      showView('faculty-dashboard-view');
+    } else {
+      alert("Incorrect Faculty Password!");
+    }
+  }
+
+  /* --- 2. ADMIN TOKEN SUMMARY TABLE --- */
+  function loadAdminTokenSummary() {
+    const tbody = document.getElementById('admin-tokens-table-body');
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Fetching tokens...</td></tr>';
+
+    db.ref('allocations').once('value').then(snap => {
+      if (!snap.exists()) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">No subject allotment tokens found.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = '';
+      snap.forEach(child => {
+        const token = child.key;
+        const d = child.val();
+        const types = Object.keys(d.subjectConfigs || {}).join(", ") || "-";
+        const studCount = d.students ? Object.keys(d.students).length : 0;
+        const isDisabled = d.disabled === true;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${token}</strong></td>
+          <td>${d.department || "-"}</td>
+          <td>${d.semester || "-"}</td>
+          <td>${types}</td>
+          <td>${studCount}</td>
+          <td><span class="${isDisabled ? 'badge-disabled' : 'badge-active'}">${isDisabled ? 'Deactivated' : 'Active'}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }).catch(err => {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger);">Error: ${err.message}</td></tr>`;
+    });
+  }
+
+  /* --- 3. TOKEN ACTIVATE / DEACTIVATE / DELETE --- */
+  function toggleSingleTokenStatus(disableFlag) {
+    const actionLabel = disableFlag ? "Deactivate" : "Activate";
+    let token = prompt(`Enter Token Number to ${actionLabel}:`);
+    if (!token) return;
+    token = token.trim().toUpperCase();
+
+    db.ref(`allocations/${token}`).once('value').then(snap => {
+      if (!snap.exists()) {
+        alert(`Token ${token} does not exist.`);
+        return;
+      }
+      db.ref(`allocations/${token}/disabled`).set(disableFlag).then(() => {
+        alert(`Token ${token} has been ${disableFlag ? 'DEACTIVATED' : 'ACTIVATED'}.`);
+        if (currentStaffRole === "ADMIN") loadAdminTokenSummary();
+      });
+    }).catch(err => alert("Error: " + err.message));
+  }
+
+  function deleteSingleToken() {
+    let token = prompt("Enter Token Number to Permanently Delete:");
+    if (!token) return;
+    token = token.trim().toUpperCase();
+
+    db.ref(`allocations/${token}`).once('value').then(snap => {
+      if (!snap.exists()) {
+        alert(`Token ${token} does not exist.`);
+        return;
+      }
+      if (confirm(`Are you sure you want to permanently delete token ${token} and all student allocations inside it?`)) {
+        db.ref(`allocations/${token}`).remove().then(() => {
+          alert(`Token ${token} deleted permanently.`);
+          if (currentStaffRole === "ADMIN") loadAdminTokenSummary();
+        });
+      }
+    }).catch(err => alert("Error: " + err.message));
+  }
+
+  function toggleAllTokensStatus(disableFlag) {
+    const label = disableFlag ? "DEACTIVATE" : "ACTIVATE";
+    if (!confirm(`Are you sure you want to ${label} ALL tokens in the database?`)) return;
+
+    db.ref('allocations').once('value').then(snap => {
+      if (!snap.exists()) {
+        alert("No tokens found in database.");
+        return;
+      }
+      const updates = {};
+      snap.forEach(child => {
+        updates[`${child.key}/disabled`] = disableFlag;
+      });
+      db.ref('allocations').update(updates).then(() => {
+        alert(`All tokens have been ${label}D.`);
+        loadAdminTokenSummary();
+      });
+    }).catch(err => alert("Error: " + err.message));
+  }
+
+  function deleteAllTokens() {
+    const code = prompt("WARNING: This will permanently delete EVERY subject allotment token in the database.\n\nType 'DELETE ALL' to confirm:");
+    if (code === "DELETE ALL") {
+      db.ref('allocations').remove().then(() => {
+        alert("All allotment tokens have been deleted.");
+        loadAdminTokenSummary();
+      }).catch(err => alert("Error: " + err.message));
+    } else if (code !== null) {
+      alert("Cancelled. Confirmation text did not match.");
+    }
+  }
+
+  /* --- 4. CREATE SUBJECT ALLOTMENT WIZARD --- */
+  function openCreateAllotmentView() {
+    uploadedSubjectsByType = {};
+    uploadedStudentsList = [];
+    document.getElementById('subject-upload-status').innerText = "";
+    document.getElementById('student-upload-status').innerText = "";
+    document.getElementById('subject-excel-input').value = "";
+    document.getElementById('student-excel-input').value = "";
+    document.getElementById('generated-token-banner').style.display = "none";
+
+    // Build Subject Types checkboxes
+    const stContainer = document.getElementById('subject-types-checkboxes');
+    stContainer.innerHTML = '';
+    SUBJECT_TYPES.forEach(st => {
+      const lbl = document.createElement('label');
+      lbl.className = 'checkbox-card';
+      lbl.innerHTML = `<input type="checkbox" class="st-checkbox" value="${st}" onchange="onSubjectTypesChanged()"> <span>${st}</span>`;
+      stContainer.appendChild(lbl);
+    });
+
+    // Build Class checkboxes
+    const clsContainer = document.getElementById('class-checkboxes');
+    clsContainer.innerHTML = '';
+    STUDENT_CLASSES.forEach(cls => {
+      const lbl = document.createElement('label');
+      lbl.className = 'checkbox-card';
+      lbl.innerHTML = `<input type="checkbox" class="cls-checkbox" value="${cls}" onchange="onClassesChanged()"> <span>${cls}</span>`;
+      clsContainer.appendChild(lbl);
+    });
+
+    onSubjectTypesChanged();
+    onClassesChanged();
+    showView('create-allotment-view');
+  }
+
+  function getSelectedSubjectTypes() {
+    return Array.from(document.querySelectorAll('.st-checkbox:checked')).map(cb => cb.value);
+  }
+
+  function getSelectedClasses() {
+    return Array.from(document.querySelectorAll('.cls-checkbox:checked')).map(cb => cb.value);
+  }
+
+  function onSubjectTypesChanged() {
+    const selected = getSelectedSubjectTypes();
+    const step2Panel = document.getElementById('step2-subjects-panel');
+    const step4Panel = document.getElementById('step4-methods-panel');
+    const cfgContainer = document.getElementById('subject-type-configs-container');
+    const mthContainer = document.getElementById('allocation-methods-container');
+
+    if (selected.length === 0) {
+      step2Panel.style.display = 'none';
+      step4Panel.style.display = 'none';
+      cfgContainer.innerHTML = '';
+      mthContainer.innerHTML = '';
+      return;
+    }
+
+    step2Panel.style.display = 'block';
+    step4Panel.style.display = 'block';
+
+    // Preserve previous input values if re-rendered
+    const prevChoices = {};
+    const prevMax = {};
+    const prevMethods = {};
+    selected.forEach(st => {
+      const slug = slugify(st);
+      const cEl = document.getElementById(`choices_${slug}`);
+      const mEl = document.getElementById(`max_${slug}`);
+      const aEl = document.getElementById(`method_${slug}`);
+      if (cEl) prevChoices[st] = cEl.value;
+      if (mEl) prevMax[st] = mEl.value;
+      if (aEl) prevMethods[st] = aEl.value;
+    });
+
+    cfgContainer.innerHTML = '';
+    mthContainer.innerHTML = '';
+
+    selected.forEach(st => {
+      const slug = slugify(st);
+      const choicesVal = prevChoices[st] || 3;
+      const maxVal = prevMax[st] || 60;
+      const methodVal = prevMethods[st] || "FCFS";
+
+      const row = document.createElement('div');
+      row.className = 'subject-type-block';
+      row.innerHTML = `
+        <strong style="color:var(--primary-dark); font-size:0.98rem;">${st}</strong>
+        <div class="form-row" style="margin-top:10px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Number of ${st} Subjects Available:</label>
+            <input type="number" id="choices_${slug}" value="${choicesVal}" min="1" max="30">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Max Students per Each Subject:</label>
+            <input type="number" id="max_${slug}" value="${maxVal}" min="1" max="500">
+          </div>
+        </div>
+      `;
+      cfgContainer.appendChild(row);
+
+      const mRow = document.createElement('div');
+      mRow.className = 'form-row';
+      mRow.style.alignItems = 'center';
+      mRow.style.marginBottom = '10px';
+      mRow.innerHTML = `
+        <div class="form-group" style="margin-bottom:0;">
+          <label>${st} — Allocation Method:</label>
+          <select id="method_${slug}">
+            <option value="RANDOM" ${methodVal === 'RANDOM' ? 'selected' : ''}>Random Allocation</option>
+            <option value="FCFS" ${methodVal === 'FCFS' ? 'selected' : ''}>First Come - First Served</option>
+            <option value="CGPA" ${methodVal === 'CGPA' ? 'selected' : ''}>CGPA (1st & 2nd Choice)</option>
+          </select>
+        </div>
+      `;
+      mthContainer.appendChild(mRow);
+    });
+  }
+
+  function onClassesChanged() {
+    const selected = getSelectedClasses();
+    document.getElementById('student-excel-box').style.display = selected.length > 0 ? 'block' : 'none';
+  }
+
+  /* --- 5. SUBJECT EXCEL TEMPLATE DOWNLOAD & UPLOAD --- */
+  function downloadSubjectExcelTemplate() {
+    const selected = getSelectedSubjectTypes();
+    if (selected.length === 0) {
+      alert("Please select at least one Subject Type in Step 1 first.");
+      return;
+    }
+
+    const rows = [
+      ["Subject Type", "Option No", "Course Code", "Subject Name"]
+    ];
+
+    selected.forEach(st => {
+      const slug = slugify(st);
+      const count = parseInt(document.getElementById(`choices_${slug}`).value) || 1;
+      for (let i = 1; i <= count; i++) {
+        rows.push([st, i, "", ""]);
+      }
+    });
+
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols'] = [
+      { wch: 24 },
+      { wch: 12 },
+      { wch: 18 },
+      { wch: 45 }
+    ];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Subjects_Template");
+    const dept = document.getElementById('alloc-dept').value.replace(/[^a-zA-Z0-9]/g, "_");
+    const sem = document.getElementById('alloc-sem').value;
+    XLSX.writeFile(wb, `Subjects_Template_${dept}_${sem}.xlsx`);
+  }
+
+  function handleSubjectExcelUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+
+        if (!rows || rows.length < 2) {
+          alert("Uploaded Subject Excel is empty.");
+          return;
+        }
+
+        const parsed = {};
+        let totalCount = 0;
+
+        for (let i = 1; i < rows.length; i++) {
+          const r = rows[i];
+          if (!r || r.length === 0) continue;
+
+          const sType = String(r[0] || "").trim();
+          const code = String(r[2] || "").trim();
+          const name = String(r[3] || "").trim();
+
+          if (!sType || (!code && !name)) continue;
+
+          if (!parsed[sType]) parsed[sType] = [];
+          parsed[sType].push({
+            code: code || `SUB-${parsed[sType].length + 1}`,
+            name: name || `Subject ${parsed[sType].length + 1}`
+          });
+          totalCount++;
+        }
+
+        if (totalCount === 0) {
+          alert("No valid subjects found in the Excel file. Ensure Course Code and Subject Name columns are filled.");
+          return;
+        }
+
+        uploadedSubjectsByType = parsed;
+        const summary = Object.entries(parsed).map(([k, v]) => `${k}: ${v.length}`).join(" | ");
+        document.getElementById('subject-upload-status').innerText = `✓ Uploaded ${totalCount} subjects (${summary})`;
+        alert(`Successfully uploaded ${totalCount} subjects!`);
+      } catch (err) {
+        alert("Error reading Subject Excel: " + err.message);
+      } finally {
+        event.target.value = "";
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  /* --- 6. STUDENT EXCEL TEMPLATE DOWNLOAD & UPLOAD --- */
+  function downloadStudentExcelTemplate() {
+    const classes = getSelectedClasses();
+    if (classes.length === 0) {
+      alert("Please select at least one Class (e.g. S6C1) first.");
+      return;
+    }
+
+    const wb = XLSX.utils.book_new();
+    classes.forEach(cls => {
+      const rows = [
+        ["Class", "Sl No", "Student Name", "KTU ID"]
+      ];
+      for (let i = 1; i <= 70; i++) {
+        rows.push([cls, i, "", ""]);
+      }
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      ws['!cols'] = [
+        { wch: 12 },
+        { wch: 10 },
+        { wch: 36 },
+        { wch: 20 }
+      ];
+      XLSX.utils.book_append_sheet(wb, ws, cls);
+    });
+
+    XLSX.writeFile(wb, `Students_Template_${classes.join("_")}.xlsx`);
+  }
+
+  function handleStudentExcelUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, { type: 'array' });
+
+        const students = [];
+        const seenIds = new Set();
+
+        wb.SheetNames.forEach(sheetName => {
+          const ws = wb.Sheets[sheetName];
+          const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+          if (!rows || rows.length < 2) return;
+
+          for (let i = 1; i < rows.length; i++) {
+            const r = rows[i];
+            if (!r || r.length === 0) continue;
+
+            const cls = String(r[0] || sheetName).trim();
+            const name = String(r[2] || "").trim();
+            const ktuId = String(r[3] || "").trim().toUpperCase();
+
+            if (!name && !ktuId) continue;
+
+            const safeKey = (ktuId || `${cls}_${i}`).replace(/[.#$\[\]\/]/g, "_");
+            if (seenIds.has(safeKey)) continue;
+            seenIds.add(safeKey);
+
+            students.push({
+              id: safeKey,
+              name: name || `Student ${i}`,
+              ktuId: ktuId || `ID-${i}`,
+              className: cls
+            });
+          }
+        });
+
+        if (students.length === 0) {
+          alert("No valid students found in the uploaded Excel file. Ensure Student Name and KTU ID columns are filled.");
+          return;
+        }
+
+        uploadedStudentsList = students;
+        document.getElementById('student-upload-status').innerText = `✓ Uploaded ${students.length} students from "${file.name}".`;
+        alert(`Successfully imported ${students.length} students!`);
+      } catch (err) {
+        alert("Error reading Student Excel: " + err.message);
+      } finally {
+        event.target.value = "";
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  /* --- 7. SAVE & GENERATE TOKEN (WITH INITIAL RANDOM ALLOCATION IF SELECTED) --- */
+  function generateRandomAllotmentMap(studentIds, subjectsList, maxPerSub) {
+    const result = {};
+    if (!subjectsList || subjectsList.length === 0 || studentIds.length === 0) return result;
+
+    // Shuffle student IDs (Fisher-Yates)
+    const shuffled = [...studentIds];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+
+    const counts = new Array(subjectsList.length).fill(0);
+    let subPtr = 0;
+
+    shuffled.forEach(sid => {
+      let attempts = 0;
+      while (attempts < subjectsList.length && counts[subPtr] >= maxPerSub) {
+        subPtr = (subPtr + 1) % subjectsList.length;
+        attempts++;
+      }
+      if (counts[subPtr] < maxPerSub) {
+        result[sid] = subjectsList[subPtr].code;
+        counts[subPtr]++;
+        subPtr = (subPtr + 1) % subjectsList.length;
+      }
+    });
+
+    return result;
+  }
+
+  function saveAndGenerateAllotmentToken() {
+    const department = document.getElementById('alloc-dept').value;
+    const semester = document.getElementById('alloc-sem').value;
+    const selectedTypes = getSelectedSubjectTypes();
+    const selectedClasses = getSelectedClasses();
+
+    if (selectedTypes.length === 0) {
+      alert("Please select at least one Subject Type in Step 1.");
+      return;
+    }
+
+    for (const st of selectedTypes) {
+      if (!uploadedSubjectsByType[st] || uploadedSubjectsByType[st].length === 0) {
+        alert(`Please upload the Subject Excel containing subjects for "${st}" in Step 2.`);
+        return;
+      }
+    }
+
+    if (selectedClasses.length === 0 || uploadedStudentsList.length === 0) {
+      alert("Please select student classes and upload the Student Roster Excel in Step 3.");
+      return;
+    }
+
+    const studentsMap = {};
+    const allStudentIds = [];
+    uploadedStudentsList.forEach(s => {
+      studentsMap[s.id] = {
+        name: s.name,
+        ktuId: s.ktuId,
+        className: s.className
+      };
+      allStudentIds.push(s.id);
+    });
+
+    const subjectConfigs = {};
+    const allocationsData = {};
+
+    selectedTypes.forEach(st => {
+      const slug = slugify(st);
+      const maxStudents = parseInt(document.getElementById(`max_${slug}`).value) || 60;
+      const method = document.getElementById(`method_${slug}`).value;
+      const subjects = uploadedSubjectsByType[st].map(item => ({
+        code: item.code,
+        name: item.name,
+        maxStudents: maxStudents
+      }));
+
+      subjectConfigs[st] = {
+        type: st,
+        maxStudents: maxStudents,
+        method: method,
+        subjects: subjects
+      };
+
+      if (method === "RANDOM") {
+        allocationsData[st] = generateRandomAllotmentMap(allStudentIds, subjects, maxStudents);
+      }
+    });
+
+    const token = "CET" + Math.floor(1000 + Math.random() * 9000);
+
+    const payload = {
+      token: token,
+      department: department,
+      semester: semester,
+      classes: selectedClasses,
+      subjectTypes: selectedTypes,
+      subjectConfigs: subjectConfigs,
+      students: studentsMap,
+      allocations: allocationsData,
+      cgpaSubmissions: {},
+      disabled: false,
+      createdAt: Date.now()
+    };
+
+    db.ref(`allocations/${token}`).set(payload).then(() => {
+      document.getElementById('new-token-code').innerText = token;
+      document.getElementById('generated-token-banner').style.display = 'block';
+      alert(`Subject Allotment Token Generated Successfully!\n\nToken: ${token}\nShare this token with your students.`);
+    }).catch(err => alert("Error saving allotment: " + err.message));
+  }
+
+  /* --- 8. FACULTY / ADMIN ALLOCATION MANAGER --- */
+  function promptAndOpenAllocationManager() {
+    let token = prompt("Enter Subject Allotment Token Number:");
+    if (!token) return;
+    token = token.trim().toUpperCase();
+
+    db.ref(`allocations/${token}`).once('value').then(snap => {
+      if (!snap.exists()) {
+        alert(`Token ${token} was not found.`);
+        return;
+      }
+      activeManagerToken = token;
+      activeManagerData = snap.val();
+      renderAllocationManager();
+      showView('allocation-manager-view');
+    }).catch(err => alert("Error loading token: " + err.message));
+  }
+
+  function renderAllocationManager() {
+    const d = activeManagerData;
+    document.getElementById('mgr-token').innerText = activeManagerToken;
+    document.getElementById('mgr-status').innerHTML = d.disabled
+      ? '<span class="badge-disabled">Deactivated</span>'
+      : '<span class="badge-active">Active</span>';
+    document.getElementById('mgr-dept-sem').innerText = `${d.department} — ${d.semester}`;
+    const studentEntries = Object.entries(d.students || {});
+    document.getElementById('mgr-total-students').innerText = studentEntries.length;
+    document.getElementById('mgr-classes').innerText = (d.classes || []).join(", ");
+
+    const typesContainer = document.getElementById('mgr-subject-types-container');
+    typesContainer.innerHTML = '';
+
+    const subjectTypes = d.subjectTypes || Object.keys(d.subjectConfigs || {});
+
+    subjectTypes.forEach(st => {
+      const cfg = d.subjectConfigs[st];
+      if (!cfg) return;
+
+      const currentAllot = (d.allocations && d.allocations[st]) ? d.allocations[st] : {};
+      const countByCode = {};
+      cfg.subjects.forEach(sub => countByCode[sub.code] = 0);
+      Object.values(currentAllot).forEach(code => {
+        if (countByCode[code] !== undefined) countByCode[code]++;
+      });
+
+      const unallottedCount = studentEntries.filter(([sid]) => !currentAllot[sid]).length;
+      const cgpaAppliedCount = Object.values(d.cgpaSubmissions || {}).filter(sub => sub.choices && sub.choices[st]).length;
+
+      let summaryRows = cfg.subjects.map(sub => {
+        const filled = countByCode[sub.code] || 0;
+        const isFull = filled >= sub.maxStudents;
+        return `
+          <tr>
+            <td><strong>${sub.code}</strong></td>
+            <td>${sub.name}</td>
+            <td>${filled} / ${sub.maxStudents}</td>
+            <td><span class="${isFull ? 'badge-disabled' : 'badge-active'}">${isFull ? 'Full / Frozen' : 'Open'}</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      let actionBtns = '';
+      if (cfg.method === "CGPA") {
+        actionBtns += `<button class="btn btn-primary" style="flex:unset; padding:10px 16px; font-size:13.5px;" onclick="runCgpaAllocation('${st}')">🎓 Run CGPA Merit Allocation (${cgpaAppliedCount} applied)</button>`;
+      }
+      actionBtns += `<button class="btn btn-warning" style="flex:unset; padding:10px 16px; font-size:13.5px;" onclick="runRandomFillUnallotted('${st}')">🎲 Random Allot Remaining Students (${unallottedCount} unallotted)</button>`;
+
+      const block = document.createElement('div');
+      block.className = 'subject-type-block';
+      block.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <strong style="font-size:1.05rem; color:var(--primary-dark);">${st}</strong>
+          <span class="badge-info">Method: ${cfg.method === 'FCFS' ? 'First Come - First Served' : cfg.method}</span>
+        </div>
+        <div class="table-wrapper">
+          <table class="overview-table">
+            <thead>
+              <tr><th>Course Code</th><th>Subject Name</th><th>Allotted / Max</th><th>Status</th></tr>
+            </thead>
+            <tbody>${summaryRows}</tbody>
+          </table>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
+          ${actionBtns}
+        </div>
+      `;
+      typesContainer.appendChild(block);
+    });
+
+    // Render Full Roster Table
+    const thead = document.getElementById('mgr-roster-head');
+    const tbody = document.getElementById('mgr-roster-body');
+
+    let headHtml = `<tr><th>Class</th><th>KTU ID</th><th>Student Name</th><th>Entered CGPA</th>`;
+    subjectTypes.forEach(st => {
+      headHtml += `<th>${st} (Allotted)</th><th>${st} (Choices)</th>`;
+    });
+    headHtml += `</tr>`;
+    thead.innerHTML = headHtml;
+
+    tbody.innerHTML = '';
+    studentEntries.sort((a, b) => (a[1].className + a[1].ktuId).localeCompare(b[1].className + b[1].ktuId));
+
+    studentEntries.forEach(([sid, sInfo]) => {
+      const subData = (d.cgpaSubmissions && d.cgpaSubmissions[sid]) ? d.cgpaSubmissions[sid] : null;
+      const cgpaVal = subData && subData.cgpa !== undefined ? subData.cgpa : '-';
+
+      let rowHtml = `<td>${sInfo.className}</td><td><strong>${sInfo.ktuId}</strong></td><td>${sInfo.name}</td><td>${cgpaVal}</td>`;
+
+      subjectTypes.forEach(st => {
+        const allottedCode = (d.allocations && d.allocations[st] && d.allocations[st][sid]) ? d.allocations[st][sid] : null;
+        const subObj = allottedCode ? (d.subjectConfigs[st].subjects.find(x => x.code === allottedCode)) : null;
+        const allottedText = allottedCode ? `<strong>${allottedCode}</strong> (${subObj ? subObj.name : ''})` : '<span style="color:var(--text-muted);">Pending</span>';
+
+        let choiceText = '-';
+        if (subData && subData.choices && subData.choices[st]) {
+          const c1 = subData.choices[st].choice1 || '-';
+          const c2 = subData.choices[st].choice2 || '-';
+          choiceText = `1st: ${c1} | 2nd: ${c2}`;
+        }
+
+        rowHtml += `<td>${allottedText}</td><td style="font-size:0.8rem; color:var(--text-muted);">${choiceText}</td>`;
+      });
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = rowHtml;
+      tbody.appendChild(tr);
+    });
+  }
+
+  /* --- 9. CGPA ALLOCATION & RANDOM FILL ENGINE --- */
+  function runCgpaAllocation(subjectType) {
+    const d = activeManagerData;
+    const cfg = d.subjectConfigs[subjectType];
+    if (!cfg) return;
+
+    const subjects = cfg.subjects || [];
+    const maxMap = {};
+    const countMap = {};
+    subjects.forEach(s => {
+      maxMap[s.code] = s.maxStudents;
+      countMap[s.code] = 0;
+    });
+
+    const allocated = {};
+    const applicants = [];
+
+    Object.entries(d.cgpaSubmissions || {}).forEach(([sid, entry]) => {
+      if (d.students[sid] && entry.choices && entry.choices[subjectType]) {
+        applicants.push({
+          sid: sid,
+          cgpa: parseFloat(entry.cgpa) || 0,
+          choice1: entry.choices[subjectType].choice1,
+          choice2: entry.choices[subjectType].choice2
+        });
+      }
+    });
+
+    if (applicants.length === 0) {
+      alert(`No students have submitted CGPA choices for ${subjectType} yet.`);
+      return;
+    }
+
+    // Sort applicants descending by CGPA
+    applicants.sort((a, b) => b.cgpa - a.cgpa);
+
+    // Pass 1: Allocate 1st Choice by highest CGPA up to max capacity
+    const unallocatedAfterPass1 = [];
+    applicants.forEach(app => {
+      if (app.choice1 && countMap[app.choice1] !== undefined && countMap[app.choice1] < maxMap[app.choice1]) {
+        allocated[app.sid] = app.choice1;
+        countMap[app.choice1]++;
+      } else {
+        unallocatedAfterPass1.push(app);
+      }
+    });
+
+    // Pass 2: Allocate 2nd Choice for those whose 1st choice was full (still in CGPA order)
+    unallocatedAfterPass1.forEach(app => {
+      if (app.choice2 && countMap[app.choice2] !== undefined && countMap[app.choice2] < maxMap[app.choice2]) {
+        allocated[app.sid] = app.choice2;
+        countMap[app.choice2]++;
+      }
+    });
+
+    db.ref(`allocations/${activeManagerToken}/allocations/${subjectType}`).set(allocated).then(() => {
+      if (!activeManagerData.allocations) activeManagerData.allocations = {};
+      activeManagerData.allocations[subjectType] = allocated;
+      renderAllocationManager();
+      alert(`CGPA Merit Allocation completed for ${subjectType}!\n${Object.keys(allocated).length} of ${applicants.length} applicants allotted based on 1st/2nd choices. You can now click "Random Allot Remaining Students" if you want to assign the rest.`);
+    }).catch(err => alert("Error saving CGPA allocation: " + err.message));
+  }
+
+  function runRandomFillUnallotted(subjectType) {
+    const d = activeManagerData;
+    const cfg = d.subjectConfigs[subjectType];
+    if (!cfg) return;
+
+    const currentAllot = { ...((d.allocations && d.allocations[subjectType]) || {}) };
+    const subjects = cfg.subjects || [];
+
+    const counts = subjects.map(sub => {
+      let c = 0;
+      Object.values(currentAllot).forEach(code => {
+        if (code === sub.code) c++;
+      });
+      return c;
+    });
+
+    const unallottedIds = Object.keys(d.students || {}).filter(sid => !currentAllot[sid]);
+    if (unallottedIds.length === 0) {
+      alert(`All students are already allotted for ${subjectType}!`);
+      return;
+    }
+
+    // Shuffle unallotted student IDs
+    for (let i = unallottedIds.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [unallottedIds[i], unallottedIds[j]] = [unallottedIds[j], unallottedIds[i]];
+    }
+
+    let subPtr = 0;
+    let newlyAssigned = 0;
+
+    unallottedIds.forEach(sid => {
+      let attempts = 0;
+      while (attempts < subjects.length && counts[subPtr] >= subjects[subPtr].maxStudents) {
+        subPtr = (subPtr + 1) % subjects.length;
+        attempts++;
+      }
+      if (counts[subPtr] < subjects[subPtr].maxStudents) {
+        currentAllot[sid] = subjects[subPtr].code;
+        counts[subPtr]++;
+        newlyAssigned++;
+        subPtr = (subPtr + 1) % subjects.length;
+      }
+    });
+
+    db.ref(`allocations/${activeManagerToken}/allocations/${subjectType}`).set(currentAllot).then(() => {
+      if (!activeManagerData.allocations) activeManagerData.allocations = {};
+      activeManagerData.allocations[subjectType] = currentAllot;
+      renderAllocationManager();
+      alert(`Randomly allotted ${newlyAssigned} remaining students for ${subjectType}!`);
+    }).catch(err => alert("Error updating random allocation: " + err.message));
+  }
+
+  /* --- 10. DOWNLOAD FINAL ALLOCATION EXCEL --- */
+  function downloadFinalAllocationExcel() {
+    if (!activeManagerData) return;
+    const d = activeManagerData;
+    const subjectTypes = d.subjectTypes || Object.keys(d.subjectConfigs || {});
+
+    const rows = [
+      ["CET SUBJECT ALLOCATION REPORT"],
+      ["Token:", activeManagerToken],
+      ["Department:", d.department],
+      ["Semester:", d.semester],
+      ["Classes:", (d.classes || []).join(", ")],
+      ["Exported On:", new Date().toLocaleString()],
+      []
+    ];
+
+    const header = ["Class", "KTU ID", "Student Name", "CGPA"];
+    subjectTypes.forEach(st => {
+      header.push(`${st} - Course Code`, `${st} - Subject Name`);
+    });
+    rows.push(header);
+
+    const studentEntries = Object.entries(d.students || {});
+    studentEntries.sort((a, b) => (a[1].className + a[1].ktuId).localeCompare(b[1].className + b[1].ktuId));
+
+    studentEntries.forEach(([sid, sInfo]) => {
+      const subData = (d.cgpaSubmissions && d.cgpaSubmissions[sid]) ? d.cgpaSubmissions[sid] : null;
+      const cgpaVal = subData && subData.cgpa !== undefined ? subData.cgpa : "";
+
+      const r = [sInfo.className, sInfo.ktuId, sInfo.name, cgpaVal];
+      subjectTypes.forEach(st => {
+        const code = (d.allocations && d.allocations[st] && d.allocations[st][sid]) ? d.allocations[st][sid] : "Unallotted";
+        const subObj = d.subjectConfigs[st].subjects.find(x => x.code === code);
+        r.push(code, subObj ? subObj.name : "-");
+      });
+      rows.push(r);
+    });
+
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Subject_Allocation");
+    XLSX.writeFile(wb, `Subject_Allocation_${activeManagerToken}_${d.semester}.xlsx`);
+  }
+
+  /* --- 11. STUDENT TOKEN LOGIN & LIVE PORTAL --- */
+  function showStudentTokenModal() {
+    let token = prompt("Enter Subject Allotment Token (e.g., CET1234):");
+    if (!token) return;
+    token = token.trim().toUpperCase();
+
+    db.ref(`allocations/${token}`).once('value').then(snap => {
+      if (!snap.exists()) {
+        alert("Invalid Token Number. Please verify with your faculty.");
+        return;
+      }
+
+      const data = snap.val();
+      if (data.disabled === true) {
+        alert(`Token ${token} is currently deactivated by the faculty/admin.`);
+        return;
+      }
+
+      activeStudentToken = token;
+      selectedStudentId = "";
+      document.getElementById('stud-portal-token').innerText = token;
+      document.getElementById('stud-portal-dept').innerText = data.department || "-";
+      document.getElementById('stud-portal-sem').innerText = data.semester || "-";
+      document.getElementById('student-action-area').style.display = 'none';
+
+      // Populate student selector
+      const sel = document.getElementById('student-identity-select');
+      sel.innerHTML = '<option value="">-- Choose Your Name / KTU ID --</option>';
+      const entries = Object.entries(data.students || {});
+      entries.sort((a, b) => (a[1].className + a[1].name).localeCompare(b[1].className + b[1].name));
+
+      entries.forEach(([sid, sInfo]) => {
+        const opt = document.createElement('option');
+        opt.value = sid;
+        opt.textContent = `[${sInfo.className}] ${sInfo.name} (${sInfo.ktuId})`;
+        sel.appendChild(opt);
+      });
+
+      // Attach real-time listener so FCFS live counts update automatically
+      if (activeStudentRef) activeStudentRef.off();
+      activeStudentRef = db.ref(`allocations/${token}`);
+      activeStudentRef.on('value', liveSnap => {
+        if (!liveSnap.exists()) return;
+        activeStudentData = liveSnap.val();
+        if (activeStudentData.disabled === true) {
+          alert("This token has been deactivated by faculty.");
+          exitStudentPortal();
+          return;
+        }
+        if (selectedStudentId) {
+          renderStudentSubjectCards();
+        }
+      });
+
+      showView('student-portal-view');
+    }).catch(err => alert("Error accessing token: " + err.message));
+  }
+
+  function exitStudentPortal() {
+    if (activeStudentRef) {
+      activeStudentRef.off();
+      activeStudentRef = null;
+    }
+    selectedStudentId = "";
+    activeStudentData = null;
+    showView('initial-view');
+  }
+
+  function onStudentIdentitySelected() {
+    selectedStudentId = document.getElementById('student-identity-select').value;
+    const area = document.getElementById('student-action-area');
+    if (!selectedStudentId) {
+      area.style.display = 'none';
+      return;
+    }
+    area.style.display = 'block';
+    renderStudentSubjectCards();
+  }
+
+  function renderStudentSubjectCards() {
+    const d = activeStudentData;
+    const sid = selectedStudentId;
+    const area = document.getElementById('student-action-area');
+    area.innerHTML = '';
+
+    const subjectTypes = d.subjectTypes || Object.keys(d.subjectConfigs || {});
+    let hasCgpaSubjects = false;
+
+    subjectTypes.forEach(st => {
+      const cfg = d.subjectConfigs[st];
+      if (!cfg) return;
+
+      const method = cfg.method;
+      const currentAllot = (d.allocations && d.allocations[st]) ? d.allocations[st] : {};
+      const myAllottedCode = currentAllot[sid] || null;
+      const myAllottedSub = myAllottedCode ? cfg.subjects.find(x => x.code === myAllottedCode) : null;
+
+      const card = document.createElement('div');
+      card.className = 'subject-type-block';
+
+      if (method === "RANDOM") {
+        card.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <strong style="font-size:1.05rem; color:var(--primary-dark);">${st}</strong>
+            <span class="badge-info">Method: Random Allocation</span>
+          </div>
+          <div style="margin-top:12px; padding:14px; background:#e6f4ea; border-radius:8px; border:1px solid #b7dfbf;">
+            ${myAllottedSub
+              ? `<strong>Allocated Subject:</strong> <span style="color:var(--success); font-size:1.05rem;">${myAllottedSub.code} — ${myAllottedSub.name}</span>`
+              : `<span style="color:var(--text-muted);">No subject allocated to your ID yet.</span>`
+            }
+          </div>
+        `;
+      } else if (method === "FCFS") {
+        // Count live seats per subject
+        const counts = {};
+        cfg.subjects.forEach(s => counts[s.code] = 0);
+        Object.values(currentAllot).forEach(code => {
+          if (counts[code] !== undefined) counts[code]++;
+        });
+
+        let tableRows = cfg.subjects.map(sub => {
+          const filled = counts[sub.code] || 0;
+          const isMine = myAllottedCode === sub.code;
+          const isFrozen = filled >= sub.maxStudents && !isMine;
+
+          let actionHtml = '';
+          if (isMine) {
+            actionHtml = `<span class="badge-active">✓ Your Selected Choice</span>`;
+          } else if (isFrozen) {
+            actionHtml = `<span class="badge-disabled">❄️ Frozen (Full)</span>`;
+          } else {
+            actionHtml = `<button class="btn btn-primary" style="padding:7px 14px; font-size:13px;" onclick="claimFcfsSubject('${st}', '${sub.code}')">${myAllottedCode ? 'Switch to This' : 'Select Subject'}</button>`;
+          }
+
+          return `
+            <tr>
+              <td><strong>${sub.code}</strong></td>
+              <td>${sub.name}</td>
+              <td><strong>${filled} / ${sub.maxStudents}</strong></td>
+              <td>${isFrozen ? '<span class="badge-disabled">Frozen</span>' : '<span class="badge-active">Available</span>'}</td>
+              <td>${actionHtml}</td>
+            </tr>
+          `;
+        }).join('');
+
+        card.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <strong style="font-size:1.05rem; color:var(--primary-dark);">${st}</strong>
+            <span class="badge-info">Method: First Come - First Served (Live)</span>
+          </div>
+          <p class="field-note" style="margin-top:6px;">
+            ${myAllottedSub
+              ? `Current Selection: <strong style="color:var(--success);">${myAllottedSub.code} — ${myAllottedSub.name}</strong>. Selecting another open subject will automatically free your current slot.`
+              : `Select your preferred available subject below. Subjects freeze automatically once full.`
+            }
+          </p>
+          <div class="table-wrapper">
+            <table class="overview-table">
+              <thead>
+                <tr><th>Course Code</th><th>Subject Name</th><th>Filled / Max</th><th>Live Status</th><th>Action</th></tr>
+              </thead>
+              <tbody>${tableRows}</tbody>
+            </table>
+          </div>
+        `;
+      } else if (method === "CGPA") {
+        hasCgpaSubjects = true;
+        const existingSub = (d.cgpaSubmissions && d.cgpaSubmissions[sid]) ? d.cgpaSubmissions[sid] : null;
+        const prevC1 = (existingSub && existingSub.choices && existingSub.choices[st]) ? existingSub.choices[st].choice1 : "";
+        const prevC2 = (existingSub && existingSub.choices && existingSub.choices[st]) ? existingSub.choices[st].choice2 : "";
+
+        const optionsHtml = cfg.subjects.map(sub => `<option value="${sub.code}">${sub.code} — ${sub.name}</option>`).join('');
+
+        card.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <strong style="font-size:1.05rem; color:var(--primary-dark);">${st}</strong>
+            <span class="badge-info">Method: CGPA Based (2 Choices)</span>
+          </div>
+          ${myAllottedSub ? `
+            <div style="margin-top:10px; padding:12px; background:#e6f4ea; border-radius:6px; border:1px solid #b7dfbf;">
+              <strong>Final Allotted Subject:</strong> <span style="color:var(--success);">${myAllottedSub.code} — ${myAllottedSub.name}</span>
+            </div>
+          ` : ''}
+          <div class="form-row" style="margin-top:12px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>1st Choice:</label>
+              <select class="cgpa-choice-1" data-subject-type="${st}">
+                <option value="">-- Select 1st Choice --</option>
+                ${optionsHtml}
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>2nd Choice:</label>
+              <select class="cgpa-choice-2" data-subject-type="${st}">
+                <option value="">-- Select 2nd Choice --</option>
+                ${optionsHtml}
+              </select>
+            </div>
+          </div>
+        `;
+
+        setTimeout(() => {
+          const s1 = card.querySelector('.cgpa-choice-1');
+          const s2 = card.querySelector('.cgpa-choice-2');
+          if (s1 && prevC1) s1.value = prevC1;
+          if (s2 && prevC2) s2.value = prevC2;
+        }, 0);
+      }
+
+      area.appendChild(card);
+    });
+
+    if (hasCgpaSubjects) {
+      const existingSub = (d.cgpaSubmissions && d.cgpaSubmissions[sid]) ? d.cgpaSubmissions[sid] : null;
+      const savedCgpa = existingSub && existingSub.cgpa !== undefined ? existingSub.cgpa : "";
+
+      const cgpaBox = document.createElement('div');
+      cgpaBox.className = 'panel-box';
+      cgpaBox.style.background = '#e8f0fe';
+      cgpaBox.style.borderColor = '#1a73e8';
+      cgpaBox.innerHTML = `
+        <div class="step-header">Submit Your CGPA &amp; Preferences</div>
+        <div class="form-row" style="align-items:flex-end;">
+          <div class="form-group" style="margin-bottom:0; max-width:260px;">
+            <label>Enter Your CGPA (0.00 – 10.00):</label>
+            <input type="number" id="student-cgpa-input" step="0.01" min="0" max="10" value="${savedCgpa}" placeholder="e.g. 8.65">
+          </div>
+          <div>
+            <button class="btn btn-success" style="padding:11px 24px;" onclick="submitStudentCgpaChoices()">Save CGPA &amp; Choices</button>
+          </div>
+        </div>
+      `;
+      area.appendChild(cgpaBox);
+    }
+  }
+
+  /* --- 12. FCFS ATOMIC TRANSACTION CLAIM / SWITCH --- */
+  function claimFcfsSubject(subjectType, targetCode) {
+    const sid = selectedStudentId;
+    if (!sid || !activeStudentToken) return;
+
+    const cfg = activeStudentData.subjectConfigs[subjectType];
+    const targetSub = cfg.subjects.find(s => s.code === targetCode);
+    if (!targetSub) return;
+
+    const ref = db.ref(`allocations/${activeStudentToken}/allocations/${subjectType}`);
+    ref.transaction(currentAllot => {
+      const allot = currentAllot || {};
+      if (allot[sid] === targetCode) return allot;
+
+      let count = 0;
+      Object.entries(allot).forEach(([k, v]) => {
+        if (k !== sid && v === targetCode) count++;
+      });
+
+      if (count >= targetSub.maxStudents) {
+        return; // Abort transaction: subject just reached max capacity
+      }
+
+      allot[sid] = targetCode; // Replaces any previous selection automatically, freeing old slot
+      return allot;
+    }, (error, committed) => {
+      if (error) {
+        alert("Error selecting subject: " + error.message);
+      } else if (!committed) {
+        alert(`Sorry! ${targetCode} just reached its maximum student limit and froze. Please select another available subject.`);
+      }
+    });
+  }
+
+  /* --- 13. SAVE STUDENT CGPA & PREFERENCES --- */
+  function submitStudentCgpaChoices() {
+    const sid = selectedStudentId;
+    if (!sid || !activeStudentToken) return;
+
+    const cgpaVal = parseFloat(document.getElementById('student-cgpa-input').value);
+    if (isNaN(cgpaVal) || cgpaVal < 0 || cgpaVal > 10) {
+      alert("Please enter a valid CGPA between 0.00 and 10.00.");
+      return;
+    }
+
+    const choices = {};
+    const c1Selects = document.querySelectorAll('.cgpa-choice-1');
+    const c2Selects = document.querySelectorAll('.cgpa-choice-2');
+
+    for (let i = 0; i < c1Selects.length; i++) {
+      const st = c1Selects[i].getAttribute('data-subject-type');
+      const v1 = c1Selects[i].value;
+      const v2 = c2Selects[i].value;
+
+      if (!v1 || !v2) {
+        alert(`Please select both 1st Choice and 2nd Choice for ${st}.`);
+        return;
+      }
+      if (v1 === v2) {
+        alert(`1st Choice and 2nd Choice cannot be the same subject for ${st}.`);
+        return;
+      }
+      choices[st] = { choice1: v1, choice2: v2 };
+    }
+
+    db.ref(`allocations/${activeStudentToken}/cgpaSubmissions/${sid}`).set({
+      cgpa: cgpaVal,
+      choices: choices,
+      submittedAt: Date.now()
+    }).then(() => {
+      alert("Your CGPA and Subject Choices have been saved successfully!");
+    }).catch(err => alert("Error saving choices: " + err.message));
+  }
+</script>
+
+</body>
+</html>
