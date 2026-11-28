@@ -3,7 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Subject Allocation Portal</title>
+  <title>Student Subject Allocation Portal</title>
+
+  <!-- Google Fonts for Rich Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <!-- SheetJS (xlsx) Library for Excel Template Generation & Upload -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -14,139 +19,203 @@
 
   <style>
     :root {
-      --primary: #1a73e8;
-      --primary-dark: #1557b0;
-      --bg: #f8f9fa;
+      --primary: #4f46e5;
+      --primary-dark: #3730a3;
+      --secondary-accent: #0ea5e9;
+      --bg-gradient: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 35%, #f0f9ff 70%, #fdf4ff 100%);
       --card-bg: #ffffff;
-      --text: #202124;
-      --text-muted: #5f6368;
-      --border: #dadce0;
-      --danger: #d93025;
-      --success: #188038;
-      --accent: #e8f0fe;
-      --warning: #f2994a;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --danger: #e11d48;
+      --success: #059669;
+      --accent: #eef2ff;
+      --warning: #d97706;
     }
 
     body {
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      background-color: var(--bg);
+      font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg-gradient);
+      background-attachment: fixed;
       color: var(--text);
       margin: 0;
-      padding: 24px 12px;
+      padding: 28px 14px;
       display: flex;
       justify-content: center;
+      min-height: 100vh;
     }
 
     .container {
       width: 100%;
-      max-width: 1060px;
+      max-width: 1080px;
       background: var(--card-bg);
-      padding: 32px;
-      border-radius: 12px;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
-      border: 1px solid var(--border);
+      padding: 0 0 36px 0;
+      border-radius: 20px;
+      box-shadow: 0 20px 45px -10px rgba(49, 46, 129, 0.16), 0 4px 16px rgba(15, 23, 42, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.8);
       box-sizing: border-box;
+      overflow: hidden;
     }
 
-    h1, h2, h3 {
+    /* Vibrant Hero Banner Header */
+    .portal-hero {
+      background: linear-gradient(125deg, #1e1b4b 0%, #3730a3 45%, #2563eb 85%, #0284c7 100%);
+      padding: 34px 28px 28px 28px;
       text-align: center;
-      color: var(--primary-dark);
-      margin-top: 0;
-      font-weight: 700;
+      color: #ffffff;
+      position: relative;
+      border-bottom: 4px solid #f59e0b;
+      margin-bottom: 28px;
+    }
+
+    .portal-hero h1 {
+      color: #ffffff;
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0 0 8px 0;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .portal-subtitle {
+      color: #c7d2fe;
+      font-size: 0.95rem;
+      font-weight: 500;
+      margin: 0 0 16px 0;
+    }
+
+    .inner-body {
+      padding: 0 32px;
     }
 
     h2 {
-      font-size: 1.5rem;
+      text-align: center;
+      color: #1e1b4b;
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin-top: 0;
       margin-bottom: 24px;
-      padding-bottom: 8px;
-      border-bottom: 2px solid var(--accent);
+      padding-bottom: 10px;
+      border-bottom: 2px solid #e0e7ff;
     }
 
     h3 {
-      font-size: 1.15rem;
-      margin-bottom: 12px;
+      text-align: center;
+      color: #1e1b4b;
+      font-size: 1.12rem;
+      font-weight: 700;
+      margin-top: 0;
+      margin-bottom: 10px;
     }
 
     .menu-rows {
       display: flex;
       flex-direction: column;
-      gap: 16px;
-      max-width: 520px;
-      margin: 25px auto 0 auto;
+      gap: 18px;
+      max-width: 560px;
+      margin: 28px auto 12px auto;
     }
 
     .button-row {
       display: flex;
-      gap: 14px;
+      gap: 16px;
       justify-content: center;
     }
 
     .button-row button, .btn {
       flex: 1;
-      padding: 14px 20px;
+      padding: 15px 22px;
       font-size: 15px;
-      font-weight: 600;
-      border-radius: 8px;
+      font-weight: 700;
+      border-radius: 12px;
       border: none;
       color: white;
       cursor: pointer;
-      transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      transition: transform 0.15s, box-shadow 0.2s, filter 0.2s;
+      letter-spacing: 0.01em;
+    }
+
+    .button-row button:hover, .btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.05);
     }
 
     .button-row button:active, .btn:active {
       transform: scale(0.98);
     }
 
-    .btn-primary { background-color: var(--primary); }
-    .btn-primary:hover { background-color: var(--primary-dark); }
+    .btn-primary {
+      background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%);
+      box-shadow: 0 6px 16px -4px rgba(79, 70, 229, 0.45);
+    }
 
-    .btn-danger { background-color: var(--danger); }
-    .btn-danger:hover { background-color: #b3261e; }
+    .btn-danger {
+      background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+      box-shadow: 0 6px 16px -4px rgba(225, 29, 72, 0.4);
+    }
 
-    .btn-success { background-color: var(--success); }
-    .btn-success:hover { background-color: #13652b; }
+    .btn-success {
+      background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+      box-shadow: 0 6px 16px -4px rgba(5, 150, 105, 0.4);
+    }
 
-    .btn-warning { background-color: var(--warning); }
-    .btn-warning:hover { background-color: #d88033; }
+    .btn-warning {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      box-shadow: 0 6px 16px -4px rgba(217, 119, 6, 0.4);
+    }
 
-    .btn-secondary { background-color: #5f6368; }
-    .btn-secondary:hover { background-color: #474a4d; }
+    .btn-secondary {
+      background: linear-gradient(135deg, #475569 0%, #334155 100%);
+      box-shadow: 0 6px 16px -4px rgba(51, 65, 85, 0.35);
+    }
 
     .view { display: none; }
-    .active { display: block; }
+    .active { display: block; animation: fadeIn 0.25s ease-out; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
 
     .dashboard-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 16px;
-      margin: 20px 0;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 18px;
+      margin: 22px 0;
     }
 
     .dashboard-card {
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 10px;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      border: 1px solid #e2e8f0;
+      border-top: 4px solid var(--primary);
+      border-radius: 14px;
       padding: 20px;
       text-align: center;
-      transition: border-color 0.2s, box-shadow 0.2s;
+      transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
     }
 
+    .dashboard-card:nth-child(2n) { border-top-color: #0ea5e9; }
+    .dashboard-card:nth-child(3n) { border-top-color: #10b981; }
+    .dashboard-card:nth-child(4n) { border-top-color: #f59e0b; }
+    .dashboard-card:nth-child(5n) { border-top-color: #e11d48; }
+
     .dashboard-card:hover {
-      border-color: var(--primary);
-      box-shadow: 0 4px 12px rgba(26, 115, 232, 0.1);
+      transform: translateY(-3px);
+      box-shadow: 0 12px 24px -6px rgba(79, 70, 229, 0.16);
     }
 
     .dashboard-card h3 {
-      font-size: 1.05rem;
-      color: var(--text);
-      margin-bottom: 10px;
+      font-size: 1.04rem;
+      color: #0f172a;
+      margin-bottom: 8px;
     }
 
     .dashboard-card p {
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       color: var(--text-muted);
       margin-bottom: 16px;
+      line-height: 1.45;
     }
 
     .table-wrapper {
@@ -154,12 +223,14 @@
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
       margin-top: 12px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
     }
 
     .overview-container {
-      background: #fafafa;
-      border: 1px solid var(--border);
-      border-radius: 10px;
+      background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+      border: 1px solid #c7d2fe;
+      border-radius: 14px;
       padding: 20px;
       margin-bottom: 24px;
     }
@@ -171,54 +242,71 @@
     }
 
     .overview-table th, .overview-table td {
-      border: 1px solid var(--border);
-      padding: 9px 11px;
+      border-bottom: 1px solid #e2e8f0;
+      border-right: 1px solid #f1f5f9;
+      padding: 10px 12px;
       text-align: left;
       font-size: 0.88rem;
       white-space: nowrap;
     }
 
     .overview-table th {
-      background-color: var(--accent);
-      color: var(--primary-dark);
+      background: linear-gradient(90deg, #312e81 0%, #4338ca 100%);
+      color: #ffffff;
       font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .overview-table tbody tr:nth-child(even) {
+      background-color: #f8fafc;
+    }
+
+    .overview-table tbody tr:hover {
+      background-color: #eef2ff;
     }
 
     .badge-active {
-      color: var(--success);
-      font-weight: bold;
-      background: #e6f4ea;
-      padding: 4px 8px;
-      border-radius: 4px;
+      color: #065f46;
+      font-weight: 700;
+      background: #d1fae5;
+      border: 1px solid #6ee7b7;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
       display: inline-block;
     }
 
     .badge-disabled {
-      color: var(--danger);
-      font-weight: bold;
-      background: #fce8e6;
-      padding: 4px 8px;
-      border-radius: 4px;
+      color: #9f1239;
+      font-weight: 700;
+      background: #ffe4e6;
+      border: 1px solid #fda4af;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
       display: inline-block;
     }
 
     .badge-info {
-      color: var(--primary-dark);
-      font-weight: bold;
-      background: var(--accent);
-      padding: 4px 8px;
-      border-radius: 4px;
+      color: #3730a3;
+      font-weight: 700;
+      background: #e0e7ff;
+      border: 1px solid #a5b4fc;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
       display: inline-block;
     }
 
     .badge-auto {
-      color: #854d0e;
-      font-weight: bold;
-      background: #fef9c3;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-size: 0.75rem;
-      margin-left: 4px;
+      color: #92400e;
+      font-weight: 700;
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      margin-left: 5px;
       display: inline-block;
     }
 
@@ -239,42 +327,43 @@
     label {
       display: block;
       margin-bottom: 6px;
-      font-weight: 600;
-      font-size: 0.9rem;
-      color: var(--text);
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: #1e293b;
     }
 
     input[type="text"], input[type="number"], select {
       width: 100%;
       padding: 11px 14px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
       font-size: 14px;
-      background-color: #fcfcfc;
+      font-family: inherit;
+      background-color: #ffffff;
       box-sizing: border-box;
-      transition: border-color 0.2s;
+      transition: border-color 0.2s, box-shadow 0.2s;
     }
 
     input[type="text"]:focus, input[type="number"]:focus, select:focus {
       outline: none;
       border-color: var(--primary);
-      background-color: #fff;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
     }
 
     .cgpa-inline-input {
-      width: 78px !important;
+      width: 80px !important;
       padding: 6px 8px !important;
       font-size: 13px !important;
-      border-radius: 5px !important;
+      border-radius: 7px !important;
     }
 
     .cgpa-missing-highlight {
-      background-color: #fffbeb !important;
+      background-color: #fef3c7 !important;
       border-color: #f59e0b !important;
     }
 
     .field-note {
-      font-size: 0.82rem;
+      font-size: 0.83rem;
       color: var(--text-muted);
       margin-top: 4px;
       margin-bottom: 0;
@@ -282,13 +371,13 @@
 
     .status-badge {
       text-align: center;
-      padding: 8px 14px;
-      font-size: 13px;
-      font-weight: 600;
-      background: #e6f4ea;
-      color: var(--success);
-      border-radius: 20px;
-      margin-bottom: 20px;
+      padding: 7px 16px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.2);
+      color: #a7f3d0;
+      border: 1px solid rgba(110, 231, 183, 0.45);
+      border-radius: 999px;
       display: inline-block;
     }
 
@@ -297,20 +386,20 @@
     }
 
     .panel-box {
-      border: 1px solid var(--border);
-      background: #fafafa;
-      padding: 20px;
-      border-radius: 8px;
-      margin-bottom: 20px;
+      border: 1px solid #cbd5e1;
+      background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+      padding: 22px;
+      border-radius: 14px;
+      margin-bottom: 22px;
     }
 
     .step-header {
       font-size: 1.05rem;
-      font-weight: 700;
-      color: var(--primary-dark);
-      margin-bottom: 12px;
-      padding-bottom: 6px;
-      border-bottom: 1px solid var(--border);
+      font-weight: 800;
+      color: #312e81;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #c7d2fe;
       text-align: left;
       display: flex;
       justify-content: space-between;
@@ -329,25 +418,27 @@
     .checkbox-card {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       background: #ffffff;
-      border: 1px solid var(--border);
-      padding: 10px 12px;
-      border-radius: 8px;
+      border: 1.5px solid #cbd5e1;
+      padding: 11px 13px;
+      border-radius: 10px;
       cursor: pointer;
       font-size: 0.88rem;
-      font-weight: 600;
-      transition: border-color 0.15s, background 0.15s;
+      font-weight: 700;
+      color: #1e293b;
+      transition: all 0.15s;
     }
 
     .checkbox-card:hover {
       border-color: var(--primary);
-      background: var(--accent);
+      background: #eef2ff;
+      transform: translateY(-1px);
     }
 
     .checkbox-card input[type="checkbox"] {
-      width: 16px;
-      height: 16px;
+      width: 17px;
+      height: 17px;
       accent-color: var(--primary);
       cursor: pointer;
     }
@@ -361,48 +452,50 @@
 
     .strength-card {
       background: #ffffff;
-      border: 1px solid var(--border);
-      border-left: 4px solid var(--primary);
-      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      border-left: 5px solid #0ea5e9;
+      border-radius: 10px;
       padding: 12px 14px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
     }
 
     .excel-box {
-      background: #e6f4ea;
-      border: 1px dashed var(--success);
-      padding: 16px 20px;
-      border-radius: 8px;
-      margin-top: 14px;
+      background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+      border: 1.5px dashed #059669;
+      padding: 18px 20px;
+      border-radius: 12px;
+      margin-top: 16px;
     }
 
     .excel-actions-flex {
       display: flex;
       gap: 12px;
-      margin-top: 10px;
+      margin-top: 12px;
       flex-wrap: wrap;
       align-items: center;
     }
 
     .token-display {
-      background: #e6f4ea;
-      border: 2px dashed var(--success);
-      padding: 18px;
+      background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+      border: 2px dashed #059669;
+      padding: 20px;
       text-align: center;
-      font-size: 1.25rem;
-      font-weight: bold;
-      color: var(--success);
-      margin: 20px 0;
-      border-radius: 8px;
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: #065f46;
+      margin: 22px 0;
+      border-radius: 14px;
+      box-shadow: 0 6px 16px rgba(5, 150, 105, 0.12);
     }
 
     .edit-mode-banner {
-      background: var(--accent);
-      border: 1px dashed var(--primary);
-      padding: 12px 16px;
-      border-radius: 8px;
+      background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+      border: 1.5px dashed var(--primary);
+      padding: 14px 18px;
+      border-radius: 12px;
       margin-bottom: 18px;
       font-weight: 700;
-      color: var(--primary-dark);
+      color: #312e81;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -411,24 +504,31 @@
     }
 
     .student-details-card {
-      background: #f8f9fa;
-      padding: 18px;
-      border-radius: 8px;
-      margin-bottom: 20px;
-      border: 1px solid var(--border);
+      background: linear-gradient(135deg, #eef2ff 0%, #f0f9ff 100%);
+      padding: 20px;
+      border-radius: 14px;
+      margin-bottom: 22px;
+      border: 1px solid #bfdbfe;
+      border-left: 6px solid var(--primary);
     }
 
     .student-details-card p {
       margin: 6px 0;
+      color: #1e293b;
     }
 
     .subject-type-block {
       background: #ffffff;
-      border: 1px solid var(--border);
-      border-left: 5px solid var(--primary);
-      border-radius: 8px;
-      padding: 18px;
-      margin-bottom: 18px;
+      border: 1px solid #cbd5e1;
+      border-left: 6px solid #4f46e5;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+    }
+
+    .subject-type-block:nth-child(even) {
+      border-left-color: #0ea5e9;
     }
 
     @media (max-width: 640px) {
@@ -436,8 +536,11 @@
         flex-direction: column;
         gap: 0;
       }
-      .container {
-        padding: 20px 14px;
+      .inner-body {
+        padding: 0 16px;
+      }
+      .portal-hero h1 {
+        font-size: 1.55rem;
       }
     }
   </style>
@@ -445,323 +548,328 @@
 <body>
 
 <div class="container">
-  <h1>CET Subject Allocation Portal</h1>
-  <div class="header-badge-container">
-    <div id="sync-status" class="status-badge">✓ Connected to Firebase Realtime Database</div>
-  </div>
-
-  <!-- 1. INITIAL ACCESS MODE VIEW -->
-  <div id="initial-view" class="view active">
-    <h2>Select Access Mode</h2>
-    <div class="menu-rows">
-      <div class="button-row">
-        <button class="btn-danger" onclick="showAdminLoginModal()">Admin Login</button>
-        <button class="btn-secondary" onclick="showFacultyLoginModal()">Faculty Login</button>
-      </div>
-      <div class="button-row">
-        <button class="btn-primary" onclick="showStudentTokenModal()">Student Login (Enter Token)</button>
-      </div>
+  <div class="portal-hero">
+    <h1>🎓 Student Subject Allocation Portal</h1>
+    <p class="portal-subtitle">Department Elective, Open Elective, Honours &amp; Minor Allotment System</p>
+    <div class="header-badge-container">
+      <div id="sync-status" class="status-badge">✓ Connected to Firebase Live Sync</div>
     </div>
   </div>
 
-  <!-- 2. ADMIN CONTROL PANEL -->
-  <div id="admin-dashboard-view" class="view">
-    <h2>Admin Control Panel</h2>
-
-    <div class="overview-container">
-      <h3 style="margin-bottom: 8px;">All Running &amp; Saved Tokens</h3>
-      <div class="table-wrapper">
-        <table class="overview-table">
-          <thead>
-            <tr>
-              <th>Token</th>
-              <th>Department</th>
-              <th>Semester</th>
-              <th>Subject Types</th>
-              <th>Students</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody id="admin-tokens-table-body">
-            <tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Loading tokens...</td></tr>
-          </tbody>
-        </table>
+  <div class="inner-body">
+    <!-- 1. INITIAL ACCESS MODE VIEW -->
+    <div id="initial-view" class="view active">
+      <h2>Select Access Mode</h2>
+      <div class="menu-rows">
+        <div class="button-row">
+          <button class="btn-danger" onclick="showAdminLoginModal()">🛡️ Admin Login</button>
+          <button class="btn-secondary" onclick="showFacultyLoginModal()">👨‍🏫 Faculty Login</button>
+        </div>
+        <div class="button-row">
+          <button class="btn-primary" onclick="showStudentTokenModal()">🎒 Student Login (Enter Token)</button>
+        </div>
       </div>
     </div>
 
-    <div class="dashboard-grid">
-      <div class="dashboard-card">
-        <h3>1) Create Subject Allotment</h3>
-        <p>Configure subjects, upload student lists, set allocation methods &amp; generate token.</p>
-        <button class="btn btn-primary" style="width:100%;" onclick="openCreateAllotmentView()">+ Create Allotment</button>
+    <!-- 2. ADMIN CONTROL PANEL -->
+    <div id="admin-dashboard-view" class="view">
+      <h2>Admin Control Panel</h2>
+
+      <div class="overview-container">
+        <h3 style="margin-bottom: 8px;">All Running &amp; Saved Tokens</h3>
+        <div class="table-wrapper">
+          <table class="overview-table">
+            <thead>
+              <tr>
+                <th>Token</th>
+                <th>Department</th>
+                <th>Semester</th>
+                <th>Subject Types</th>
+                <th>Students</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="admin-tokens-table-body">
+              <tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Loading tokens...</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
-      <div class="dashboard-card">
-        <h3>2) Modify Existing Token</h3>
-        <p>Load an existing token to edit subjects, max seats, student roster, or methods.</p>
-        <button class="btn btn-primary" style="width:100%;" onclick="promptAndOpenModifyToken()">✏️ Modify Token</button>
+      <div class="dashboard-grid">
+        <div class="dashboard-card">
+          <h3>1) Create Subject Allotment</h3>
+          <p>Configure subjects, upload student lists, set allocation methods &amp; generate token.</p>
+          <button class="btn btn-primary" style="width:100%;" onclick="openCreateAllotmentView()">+ Create Allotment</button>
+        </div>
+
+        <div class="dashboard-card">
+          <h3>2) Modify Existing Token</h3>
+          <p>Load an existing token to edit subjects, max seats, student roster, or methods.</p>
+          <button class="btn btn-primary" style="width:100%;" onclick="promptAndOpenModifyToken()">✏️ Modify Token</button>
+        </div>
+
+        <div class="dashboard-card">
+          <h3>3) Run / Manage Allocation</h3>
+          <p>Edit CGPAs, reset student options, run CGPA/random allocation &amp; export Excel.</p>
+          <button class="btn btn-success" style="width:100%;" onclick="promptAndOpenAllocationManager()">⚙️ Manage Allocation</button>
+        </div>
+
+        <div class="dashboard-card">
+          <h3>4) Activate Single Token</h3>
+          <p>Enable student login and subject selection for a specific token.</p>
+          <button class="btn btn-success" style="width:100%;" onclick="toggleSingleTokenStatus(false)">Activate Token</button>
+        </div>
+
+        <div class="dashboard-card">
+          <h3>5) Deactivate Single Token</h3>
+          <p>Pause student login for a specific token once deadline passes.</p>
+          <button class="btn btn-warning" style="width:100%;" onclick="toggleSingleTokenStatus(true)">Deactivate Token</button>
+        </div>
+
+        <div class="dashboard-card">
+          <h3>6) Delete Single Token</h3>
+          <p>Permanently erase a specific allotment token from database.</p>
+          <button class="btn btn-danger" style="width:100%;" onclick="deleteSingleToken()">Delete Token</button>
+        </div>
+
+        <div class="dashboard-card">
+          <h3>7) Activate All Tokens</h3>
+          <p>Re-enable student access across all allotment tokens at once.</p>
+          <button class="btn btn-success" style="width:100%;" onclick="toggleAllTokensStatus(false)">Activate All</button>
+        </div>
+
+        <div class="dashboard-card">
+          <h3>8) Deactivate All Tokens</h3>
+          <p>Disable student access across every token in the database.</p>
+          <button class="btn btn-warning" style="width:100%;" onclick="toggleAllTokensStatus(true)">Deactivate All</button>
+        </div>
+
+        <div class="dashboard-card">
+          <h3>9) Delete All Tokens</h3>
+          <p>Permanently remove all subject allotment tokens from database.</p>
+          <button class="btn btn-danger" style="width:100%;" onclick="deleteAllTokens()">Delete All Tokens</button>
+        </div>
       </div>
 
-      <div class="dashboard-card">
-        <h3>3) Run / Manage Allocation</h3>
-        <p>Edit CGPAs, reset student options, run CGPA/random allocation &amp; export Excel.</p>
-        <button class="btn btn-success" style="width:100%;" onclick="promptAndOpenAllocationManager()">⚙️ Manage Allocation</button>
-      </div>
-
-      <div class="dashboard-card">
-        <h3>4) Activate Single Token</h3>
-        <p>Enable student login and subject selection for a specific token.</p>
-        <button class="btn btn-success" style="width:100%;" onclick="toggleSingleTokenStatus(false)">Activate Token</button>
-      </div>
-
-      <div class="dashboard-card">
-        <h3>5) Deactivate Single Token</h3>
-        <p>Pause student login for a specific token once deadline passes.</p>
-        <button class="btn btn-warning" style="width:100%;" onclick="toggleSingleTokenStatus(true)">Deactivate Token</button>
-      </div>
-
-      <div class="dashboard-card">
-        <h3>6) Delete Single Token</h3>
-        <p>Permanently erase a specific allotment token from database.</p>
-        <button class="btn btn-danger" style="width:100%;" onclick="deleteSingleToken()">Delete Token</button>
-      </div>
-
-      <div class="dashboard-card">
-        <h3>7) Activate All Tokens</h3>
-        <p>Re-enable student access across all allotment tokens at once.</p>
-        <button class="btn btn-success" style="width:100%;" onclick="toggleAllTokensStatus(false)">Activate All</button>
-      </div>
-
-      <div class="dashboard-card">
-        <h3>8) Deactivate All Tokens</h3>
-        <p>Disable student access across every token in the database.</p>
-        <button class="btn btn-warning" style="width:100%;" onclick="toggleAllTokensStatus(true)">Deactivate All</button>
-      </div>
-
-      <div class="dashboard-card">
-        <h3>9) Delete All Tokens</h3>
-        <p>Permanently remove all subject allotment tokens from database.</p>
-        <button class="btn btn-danger" style="width:100%;" onclick="deleteAllTokens()">Delete All Tokens</button>
-      </div>
-    </div>
-
-    <div style="text-align: center; margin-top: 24px;">
-      <button class="btn btn-secondary" style="padding: 10px 24px;" onclick="showView('initial-view')">Exit Admin Panel</button>
-    </div>
-  </div>
-
-  <!-- 3. FACULTY CONTROL PANEL -->
-  <div id="faculty-dashboard-view" class="view">
-    <h2>Faculty Control Panel</h2>
-
-    <div class="dashboard-grid">
-      <div class="dashboard-card">
-        <h3>1) Create Subject Allotment</h3>
-        <p>Configure electives/honours/minor, upload student lists &amp; generate token.</p>
-        <button class="btn btn-primary" style="width:100%;" onclick="openCreateAllotmentView()">+ Create Allotment</button>
-      </div>
-
-      <div class="dashboard-card">
-        <h3>2) Modify Existing Token</h3>
-        <p>Fetch a token to update subjects, seat capacities, student list, or allocation method.</p>
-        <button class="btn btn-primary" style="width:100%;" onclick="promptAndOpenModifyToken()">✏️ Modify Token</button>
-      </div>
-
-      <div class="dashboard-card">
-        <h3>3) Run / Manage Allocation</h3>
-        <p>Edit CGPAs, reset student options, run CGPA/random allocation &amp; export Excel.</p>
-        <button class="btn btn-success" style="width:100%;" onclick="promptAndOpenAllocationManager()">⚙️ Manage Allocation</button>
-      </div>
-
-      <div class="dashboard-card">
-        <h3>4) Activate Token</h3>
-        <p>Re-enable student access for a deactivated allotment token.</p>
-        <button class="btn btn-success" style="width:100%;" onclick="toggleSingleTokenStatus(false)">Activate Token</button>
-      </div>
-
-      <div class="dashboard-card">
-        <h3>5) Deactivate Token</h3>
-        <p>Temporarily close student login for an allotment token.</p>
-        <button class="btn btn-warning" style="width:100%;" onclick="toggleSingleTokenStatus(true)">Deactivate Token</button>
-      </div>
-
-      <div class="dashboard-card">
-        <h3>6) Delete Token</h3>
-        <p>Permanently remove an allotment token and its records.</p>
-        <button class="btn btn-danger" style="width:100%;" onclick="deleteSingleToken()">Delete Token</button>
+      <div style="text-align: center; margin-top: 24px;">
+        <button class="btn btn-secondary" style="padding: 12px 28px;" onclick="showView('initial-view')">Exit Admin Panel</button>
       </div>
     </div>
 
-    <div style="text-align: center; margin-top: 24px;">
-      <button class="btn btn-secondary" style="padding: 10px 24px;" onclick="showView('initial-view')">Exit Faculty Panel</button>
+    <!-- 3. FACULTY CONTROL PANEL -->
+    <div id="faculty-dashboard-view" class="view">
+      <h2>Faculty Control Panel</h2>
+
+      <div class="dashboard-grid">
+        <div class="dashboard-card">
+          <h3>1) Create Subject Allotment</h3>
+          <p>Configure electives/honours/minor, upload student lists &amp; generate token.</p>
+          <button class="btn btn-primary" style="width:100%;" onclick="openCreateAllotmentView()">+ Create Allotment</button>
+        </div>
+
+        <div class="dashboard-card">
+          <h3>2) Modify Existing Token</h3>
+          <p>Fetch a token to update subjects, seat capacities, student list, or allocation method.</p>
+          <button class="btn btn-primary" style="width:100%;" onclick="promptAndOpenModifyToken()">✏️ Modify Token</button>
+        </div>
+
+        <div class="dashboard-card">
+          <h3>3) Run / Manage Allocation</h3>
+          <p>Edit CGPAs, reset student options, run CGPA/random allocation &amp; export Excel.</p>
+          <button class="btn btn-success" style="width:100%;" onclick="promptAndOpenAllocationManager()">⚙️ Manage Allocation</button>
+        </div>
+
+        <div class="dashboard-card">
+          <h3>4) Activate Token</h3>
+          <p>Re-enable student access for a deactivated allotment token.</p>
+          <button class="btn btn-success" style="width:100%;" onclick="toggleSingleTokenStatus(false)">Activate Token</button>
+        </div>
+
+        <div class="dashboard-card">
+          <h3>5) Deactivate Token</h3>
+          <p>Temporarily close student login for an allotment token.</p>
+          <button class="btn btn-warning" style="width:100%;" onclick="toggleSingleTokenStatus(true)">Deactivate Token</button>
+        </div>
+
+        <div class="dashboard-card">
+          <h3>6) Delete Token</h3>
+          <p>Permanently remove an allotment token and its records.</p>
+          <button class="btn btn-danger" style="width:100%;" onclick="deleteSingleToken()">Delete Token</button>
+        </div>
+      </div>
+
+      <div style="text-align: center; margin-top: 24px;">
+        <button class="btn btn-secondary" style="padding: 12px 28px;" onclick="showView('initial-view')">Exit Faculty Panel</button>
+      </div>
     </div>
-  </div>
 
-  <!-- 4. CREATE / MODIFY STUDENT SUBJECT ALLOTMENT WIZARD -->
-  <div id="create-allotment-view" class="view">
-    <h2 id="wizard-view-title">Create Student Subject Allotment</h2>
+    <!-- 4. CREATE / MODIFY STUDENT SUBJECT ALLOTMENT WIZARD -->
+    <div id="create-allotment-view" class="view">
+      <h2 id="wizard-view-title">Create Student Subject Allotment</h2>
 
-    <div id="editing-token-banner" class="edit-mode-banner" style="display:none;">
-      <span>✏️ Editing Existing Token: <strong id="editing-token-label">-</strong></span>
-      <button type="button" class="btn btn-secondary" style="flex:unset; padding:6px 14px; font-size:12.5px;" onclick="openCreateAllotmentView()">Switch to New Token</button>
+      <div id="editing-token-banner" class="edit-mode-banner" style="display:none;">
+        <span>✏️ Editing Existing Token: <strong id="editing-token-label">-</strong></span>
+        <button type="button" class="btn btn-secondary" style="flex:unset; padding:7px 14px; font-size:12.5px;" onclick="openCreateAllotmentView()">Switch to New Token</button>
+      </div>
+
+      <!-- STEP 1: DEPARTMENT, SEMESTER & SUBJECT TYPES -->
+      <div class="panel-box">
+        <div class="step-header">Step 1: Department, Semester &amp; Subject Types</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Department:</label>
+            <select id="alloc-dept">
+              <option value="Civil Engineering">Civil Engineering</option>
+              <option value="Mechanical Engineering">Mechanical Engineering</option>
+              <option value="Electrical & Electronics Engineering">Electrical &amp; Electronics Engineering</option>
+              <option value="Electronics & Communication Engineering">Electronics &amp; Communication Engineering</option>
+              <option value="Computer Science & Engineering">Computer Science &amp; Engineering</option>
+              <option value="Architecture">Architecture</option>
+              <option value="MCA">MCA</option>
+              <option value="MBA">MBA</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Semester:</label>
+            <select id="alloc-sem">
+              <option value="S3">S3</option>
+              <option value="S4">S4</option>
+              <option value="S5">S5</option>
+              <option value="S6" selected>S6</option>
+              <option value="S7">S7</option>
+              <option value="S8">S8</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Select Type(s) of Subject (Multiple selections allowed):</label>
+          <div class="checkbox-grid" id="subject-types-checkboxes"></div>
+        </div>
+      </div>
+
+      <!-- STEP 2: NUMBER OF CHOICES, MAX STUDENTS & SUBJECT EXCEL -->
+      <div class="panel-box" id="step2-subjects-panel" style="display:none;">
+        <div class="step-header">Step 2: Number of Choices, Max Capacity &amp; Subject List (Excel)</div>
+        <div id="subject-type-configs-container"></div>
+
+        <div class="excel-box">
+          <label style="color: #065f46; font-weight: 800;">Subject List Excel Template &amp; Upload:</label>
+          <p class="field-note">
+            1. Set the <strong>Number of Choices Available</strong> and <strong>Max Students per Subject</strong> above.<br>
+            2. Download the Excel template (pre-filled with existing subjects if modifying a token), update <strong>Course Code</strong> and <strong>Subject Name</strong>, and upload the saved file.
+          </p>
+          <div class="excel-actions-flex">
+            <button type="button" class="btn btn-success" style="flex:unset; padding:11px 18px; font-size:14px;" onclick="downloadSubjectExcelTemplate()">📥 Download Subject Template</button>
+            <input type="file" id="subject-excel-input" accept=".xlsx, .xls" style="display:none;" onchange="handleSubjectExcelUpload(event)">
+            <button type="button" class="btn btn-primary" style="flex:unset; padding:11px 18px; font-size:14px;" onclick="document.getElementById('subject-excel-input').click()">📤 Upload Filled Subjects</button>
+          </div>
+          <div id="subject-upload-status" style="font-size:0.85rem; margin-top:10px; font-weight:700; color:#312e81;"></div>
+        </div>
+      </div>
+
+      <!-- STEP 3: STUDENT CLASSES, STRENGTH & STUDENT EXCEL -->
+      <div class="panel-box">
+        <div class="step-header">Step 3: Select Student Classes, Strength &amp; Upload Student Roster</div>
+        <label>Select Class(es) for this Allotment (Multiple selections allowed):</label>
+        <div class="checkbox-grid" id="class-checkboxes"></div>
+
+        <!-- Per-Class Student Strength Inputs -->
+        <div id="class-strengths-wrapper" style="display:none; margin-top:16px;">
+          <label>Specify Student Strength for Each Selected Class:</label>
+          <div class="strength-grid" id="class-strengths-container"></div>
+        </div>
+
+        <div class="excel-box" id="student-excel-box" style="display:none;">
+          <label style="color: #065f46; font-weight: 800;">Student Roster Excel Template &amp; Upload:</label>
+          <p class="field-note">
+            Download the template (pre-filled with current students if modifying a token), enter or update <strong>Student Name</strong> and <strong>KTU ID</strong> in exact roll order, and upload the file.
+          </p>
+          <div class="excel-actions-flex">
+            <button type="button" class="btn btn-success" style="flex:unset; padding:11px 18px; font-size:14px;" onclick="downloadStudentExcelTemplate()">📥 Download Student Template</button>
+            <input type="file" id="student-excel-input" accept=".xlsx, .xls" style="display:none;" onchange="handleStudentExcelUpload(event)">
+            <button type="button" class="btn btn-primary" style="flex:unset; padding:11px 18px; font-size:14px;" onclick="document.getElementById('student-excel-input').click()">📤 Upload Filled Students</button>
+          </div>
+          <div id="student-upload-status" style="font-size:0.85rem; margin-top:10px; font-weight:700; color:#312e81;"></div>
+        </div>
+      </div>
+
+      <!-- STEP 4: METHOD OF STUDENT ALLOCATION -->
+      <div class="panel-box" id="step4-methods-panel" style="display:none;">
+        <div class="step-header">Step 4: Method of Student Allocation (Per Subject Type)</div>
+        <p class="field-note" style="margin-bottom:14px;">
+          <strong>Random Allocation:</strong> Immediately distributes uploaded students equally across subjects within max capacity.<br>
+          <strong>First Come - First Served:</strong> Students log in with the token and claim live open slots (subjects freeze when full; students may switch choices).<br>
+          <strong>CGPA:</strong> Students log in with the token, enter their CGPA, and submit 1st &amp; 2nd choices for faculty-triggered merit allocation.
+        </p>
+        <div id="allocation-methods-container"></div>
+      </div>
+
+      <div id="generated-token-banner" class="token-display" style="display:none;">
+        Active Student Access Token: <span id="new-token-code"></span>
+      </div>
+
+      <div style="text-align: center; display: flex; gap: 14px; justify-content: center; margin-top: 22px; flex-wrap: wrap;">
+        <button id="save-allotment-btn" class="btn btn-success" style="padding: 14px 28px;" onclick="saveAndGenerateAllotmentToken()">Generate &amp; Save Allotment Token</button>
+        <button class="btn btn-secondary" style="padding: 14px 28px;" onclick="exitStaffSubView()">Back to Control Panel</button>
+      </div>
     </div>
 
-    <!-- STEP 1: DEPARTMENT, SEMESTER & SUBJECT TYPES -->
-    <div class="panel-box">
-      <div class="step-header">Step 1: Department, Semester &amp; Subject Types</div>
-      <div class="form-row">
-        <div class="form-group">
-          <label>Department:</label>
-          <select id="alloc-dept">
-            <option value="Civil Engineering">Civil Engineering</option>
-            <option value="Mechanical Engineering">Mechanical Engineering</option>
-            <option value="Electrical & Electronics Engineering">Electrical &amp; Electronics Engineering</option>
-            <option value="Electronics & Communication Engineering">Electronics &amp; Communication Engineering</option>
-            <option value="Computer Science & Engineering">Computer Science &amp; Engineering</option>
-            <option value="Architecture">Architecture</option>
-            <option value="MCA">MCA</option>
-            <option value="MBA">MBA</option>
+    <!-- 5. FACULTY / ADMIN ALLOCATION MANAGER (RUN CGPA / RANDOM FILL / UNDO / RESET STUDENT / EXPORT) -->
+    <div id="allocation-manager-view" class="view">
+      <h2 id="mgr-title">Subject Allocation Manager</h2>
+
+      <div class="student-details-card">
+        <p><strong>Token:</strong> <span id="mgr-token" style="color:var(--primary); font-weight:800;">-</span> | <strong>Status:</strong> <span id="mgr-status">-</span></p>
+        <p><strong>Department &amp; Semester:</strong> <span id="mgr-dept-sem">-</span></p>
+        <p><strong>Total Students in Pool:</strong> <span id="mgr-total-students">0</span> | <strong>Classes:</strong> <span id="mgr-classes">-</span></p>
+      </div>
+
+      <div id="mgr-subject-types-container"></div>
+
+      <div class="panel-box">
+        <div class="step-header">
+          <span>Complete Student Roster, CGPA Editor &amp; Option Reset (Exact Uploaded Order)</span>
+          <button type="button" class="btn btn-primary" style="flex:unset; padding:8px 16px; font-size:13px;" onclick="saveAllEditedCgpas()">💾 Save All Edited CGPAs</button>
+        </div>
+        <p class="field-note" style="margin-bottom:10px;">
+          • Students with <strong>0</strong> or missing CGPA are highlighted in amber. Enter or edit CGPA and click <strong>Save All Edited CGPAs</strong>.<br>
+          • Click <strong>🗑 Reset Options</strong> on any student row to delete all subjects/choices entered by that student (freeing their FCFS slot so they can re-select).
+        </p>
+        <div class="table-wrapper">
+          <table class="overview-table">
+            <thead id="mgr-roster-head"></thead>
+            <tbody id="mgr-roster-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="text-align: center; display: flex; gap: 14px; justify-content: center; margin-top: 22px; flex-wrap: wrap;">
+        <button class="btn btn-success" style="padding: 13px 24px;" onclick="downloadFinalAllocationExcel()">📊 Download Complete Allocation Excel</button>
+        <button class="btn btn-secondary" style="padding: 13px 24px;" onclick="exitStaffSubView()">Back to Control Panel</button>
+      </div>
+    </div>
+
+    <!-- 6. STUDENT PORTAL VIEW -->
+    <div id="student-portal-view" class="view">
+      <h2>Student Subject Selection</h2>
+
+      <div class="student-details-card">
+        <p><strong>Token:</strong> <span id="stud-portal-token" style="color:var(--primary); font-weight:800;">-</span> | <strong>Department:</strong> <span id="stud-portal-dept">-</span> (<span id="stud-portal-sem">-</span>)</p>
+        <div class="form-group" style="margin-top: 14px; margin-bottom: 0;">
+          <label>Select Your Name &amp; KTU ID from the Student Pool:</label>
+          <select id="student-identity-select" onchange="onStudentIdentitySelected()">
+            <option value="">-- Choose Your Name / KTU ID --</option>
           </select>
         </div>
-        <div class="form-group">
-          <label>Semester:</label>
-          <select id="alloc-sem">
-            <option value="S3">S3</option>
-            <option value="S4">S4</option>
-            <option value="S5">S5</option>
-            <option value="S6" selected>S6</option>
-            <option value="S7">S7</option>
-            <option value="S8">S8</option>
-          </select>
-        </div>
       </div>
 
-      <div class="form-group" style="margin-bottom:0;">
-        <label>Select Type(s) of Subject (Multiple selections allowed):</label>
-        <div class="checkbox-grid" id="subject-types-checkboxes"></div>
+      <div id="student-action-area" style="display:none;"></div>
+
+      <div style="text-align: center; margin-top: 26px;">
+        <button class="btn btn-secondary" style="padding: 12px 28px;" onclick="exitStudentPortal()">Exit Student Portal</button>
       </div>
-    </div>
-
-    <!-- STEP 2: NUMBER OF CHOICES, MAX STUDENTS & SUBJECT EXCEL -->
-    <div class="panel-box" id="step2-subjects-panel" style="display:none;">
-      <div class="step-header">Step 2: Number of Choices, Max Capacity &amp; Subject List (Excel)</div>
-      <div id="subject-type-configs-container"></div>
-
-      <div class="excel-box">
-        <label style="color: var(--success); font-weight: 700;">Subject List Excel Template &amp; Upload:</label>
-        <p class="field-note">
-          1. Set the <strong>Number of Choices Available</strong> and <strong>Max Students per Subject</strong> above.<br>
-          2. Download the Excel template (pre-filled with existing subjects if modifying a token), update <strong>Course Code</strong> and <strong>Subject Name</strong>, and upload the saved file.
-        </p>
-        <div class="excel-actions-flex">
-          <button type="button" class="btn btn-success" style="flex:unset; padding:11px 18px; font-size:14px;" onclick="downloadSubjectExcelTemplate()">📥 Download Subject Template</button>
-          <input type="file" id="subject-excel-input" accept=".xlsx, .xls" style="display:none;" onchange="handleSubjectExcelUpload(event)">
-          <button type="button" class="btn btn-primary" style="flex:unset; padding:11px 18px; font-size:14px;" onclick="document.getElementById('subject-excel-input').click()">📤 Upload Filled Subjects</button>
-        </div>
-        <div id="subject-upload-status" style="font-size:0.85rem; margin-top:10px; font-weight:700; color:var(--primary-dark);"></div>
-      </div>
-    </div>
-
-    <!-- STEP 3: STUDENT CLASSES, STRENGTH & STUDENT EXCEL -->
-    <div class="panel-box">
-      <div class="step-header">Step 3: Select Student Classes, Strength &amp; Upload Student Roster</div>
-      <label>Select Class(es) for this Allotment (Multiple selections allowed):</label>
-      <div class="checkbox-grid" id="class-checkboxes"></div>
-
-      <!-- Per-Class Student Strength Inputs -->
-      <div id="class-strengths-wrapper" style="display:none; margin-top:16px;">
-        <label>Specify Student Strength for Each Selected Class:</label>
-        <div class="strength-grid" id="class-strengths-container"></div>
-      </div>
-
-      <div class="excel-box" id="student-excel-box" style="display:none;">
-        <label style="color: var(--success); font-weight: 700;">Student Roster Excel Template &amp; Upload:</label>
-        <p class="field-note">
-          Download the template (pre-filled with current students if modifying a token), enter or update <strong>Student Name</strong> and <strong>KTU ID</strong> in exact roll order, and upload the file.
-        </p>
-        <div class="excel-actions-flex">
-          <button type="button" class="btn btn-success" style="flex:unset; padding:11px 18px; font-size:14px;" onclick="downloadStudentExcelTemplate()">📥 Download Student Template</button>
-          <input type="file" id="student-excel-input" accept=".xlsx, .xls" style="display:none;" onchange="handleStudentExcelUpload(event)">
-          <button type="button" class="btn btn-primary" style="flex:unset; padding:11px 18px; font-size:14px;" onclick="document.getElementById('student-excel-input').click()">📤 Upload Filled Students</button>
-        </div>
-        <div id="student-upload-status" style="font-size:0.85rem; margin-top:10px; font-weight:700; color:var(--primary-dark);"></div>
-      </div>
-    </div>
-
-    <!-- STEP 4: METHOD OF STUDENT ALLOCATION -->
-    <div class="panel-box" id="step4-methods-panel" style="display:none;">
-      <div class="step-header">Step 4: Method of Student Allocation (Per Subject Type)</div>
-      <p class="field-note" style="margin-bottom:14px;">
-        <strong>Random Allocation:</strong> Immediately distributes uploaded students equally across subjects within max capacity.<br>
-        <strong>First Come - First Served:</strong> Students log in with the token and claim live open slots (subjects freeze when full; students may switch choices).<br>
-        <strong>CGPA:</strong> Students log in with the token, enter their CGPA, and submit 1st &amp; 2nd choices for faculty-triggered merit allocation.
-      </p>
-      <div id="allocation-methods-container"></div>
-    </div>
-
-    <div id="generated-token-banner" class="token-display" style="display:none;">
-      Active Student Access Token: <span id="new-token-code"></span>
-    </div>
-
-    <div style="text-align: center; display: flex; gap: 12px; justify-content: center; margin-top: 20px; flex-wrap: wrap;">
-      <button id="save-allotment-btn" class="btn btn-success" style="padding: 13px 26px;" onclick="saveAndGenerateAllotmentToken()">Generate &amp; Save Allotment Token</button>
-      <button class="btn btn-secondary" style="padding: 13px 26px;" onclick="exitStaffSubView()">Back to Control Panel</button>
-    </div>
-  </div>
-
-  <!-- 5. FACULTY / ADMIN ALLOCATION MANAGER (RUN CGPA / RANDOM FILL / UNDO / RESET STUDENT / EXPORT) -->
-  <div id="allocation-manager-view" class="view">
-    <h2 id="mgr-title">Subject Allocation Manager</h2>
-
-    <div class="student-details-card">
-      <p><strong>Token:</strong> <span id="mgr-token" style="color:var(--primary); font-weight:bold;">-</span> | <strong>Status:</strong> <span id="mgr-status">-</span></p>
-      <p><strong>Department &amp; Semester:</strong> <span id="mgr-dept-sem">-</span></p>
-      <p><strong>Total Students in Pool:</strong> <span id="mgr-total-students">0</span> | <strong>Classes:</strong> <span id="mgr-classes">-</span></p>
-    </div>
-
-    <div id="mgr-subject-types-container"></div>
-
-    <div class="panel-box">
-      <div class="step-header">
-        <span>Complete Student Roster, CGPA Editor &amp; Option Reset</span>
-        <button type="button" class="btn btn-primary" style="flex:unset; padding:8px 16px; font-size:13px;" onclick="saveAllEditedCgpas()">💾 Save All Edited CGPAs</button>
-      </div>
-      <p class="field-note" style="margin-bottom:10px;">
-        • Students with <strong>0</strong> or missing CGPA are highlighted in amber. Enter or edit CGPA and click <strong>Save All Edited CGPAs</strong>.<br>
-        • Click <strong>🗑 Reset Options</strong> on any student row to delete all subjects/choices entered by that student (freeing their FCFS slot so they can re-select).
-      </p>
-      <div class="table-wrapper">
-        <table class="overview-table">
-          <thead id="mgr-roster-head"></thead>
-          <tbody id="mgr-roster-body"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div style="text-align: center; display: flex; gap: 12px; justify-content: center; margin-top: 20px; flex-wrap: wrap;">
-      <button class="btn btn-success" style="padding: 12px 22px;" onclick="downloadFinalAllocationExcel()">📊 Download Complete Allocation Excel</button>
-      <button class="btn btn-secondary" style="padding: 12px 22px;" onclick="exitStaffSubView()">Back to Control Panel</button>
-    </div>
-  </div>
-
-  <!-- 6. STUDENT PORTAL VIEW -->
-  <div id="student-portal-view" class="view">
-    <h2>Student Subject Allotment Portal</h2>
-
-    <div class="student-details-card">
-      <p><strong>Token:</strong> <span id="stud-portal-token" style="color:var(--primary); font-weight:bold;">-</span> | <strong>Department:</strong> <span id="stud-portal-dept">-</span> (<span id="stud-portal-sem">-</span>)</p>
-      <div class="form-group" style="margin-top: 14px; margin-bottom: 0;">
-        <label>Select Your Name &amp; KTU ID from the Student Pool:</label>
-        <select id="student-identity-select" onchange="onStudentIdentitySelected()">
-          <option value="">-- Choose Your Name / KTU ID --</option>
-        </select>
-      </div>
-    </div>
-
-    <div id="student-action-area" style="display:none;"></div>
-
-    <div style="text-align: center; margin-top: 24px;">
-      <button class="btn btn-secondary" style="padding: 10px 24px;" onclick="exitStudentPortal()">Exit Student Portal</button>
     </div>
   </div>
 </div>
@@ -883,12 +991,12 @@
     "S8C1", "S8C2"
   ];
 
-  let currentStaffRole = "FACULTY"; // "ADMIN" or "FACULTY"
-  let editingTokenCode = null;      // null when creating new, or "CETXXXX" when modifying
+  let currentStaffRole = "FACULTY";
+  let editingTokenCode = null;
   let editingExistingTokenData = null;
 
-  let uploadedSubjectsByType = {};  // { "Program Elective I": [ { code, name } ] }
-  let uploadedStudentsList = [];    // [ { id, order, slNo, name, ktuId, className } ]
+  let uploadedSubjectsByType = {};
+  let uploadedStudentsList = [];
 
   let activeManagerToken = "";
   let activeManagerData = null;
@@ -1126,14 +1234,12 @@
 
       buildWizardCheckboxes();
 
-      // Pre-check saved subject types
       const savedTypes = d.subjectTypes || Object.keys(d.subjectConfigs || {});
       document.querySelectorAll('.st-checkbox').forEach(cb => {
         cb.checked = savedTypes.includes(cb.value);
       });
       onSubjectTypesChanged();
 
-      // Populate choices, max students, method, and existing subjects
       uploadedSubjectsByType = {};
       let totalLoadedSubs = 0;
       savedTypes.forEach(st => {
@@ -1155,7 +1261,6 @@
       document.getElementById('subject-upload-status').innerText =
         `✓ Loaded ${totalLoadedSubs} existing subject(s). Download template to edit or upload a replacement Excel.`;
 
-      // Pre-check saved classes & strengths
       const savedClasses = d.classes || [];
       document.querySelectorAll('.cls-checkbox').forEach(cb => {
         cb.checked = savedClasses.includes(cb.value);
@@ -1169,7 +1274,6 @@
         }
       });
 
-      // Populate existing students in exact saved order
       const orderedEntries = getOrderedStudentEntries(d.students);
       uploadedStudentsList = orderedEntries.map(([sid, sInfo], idx) => ({
         id: sid,
@@ -1237,7 +1341,7 @@
       const row = document.createElement('div');
       row.className = 'subject-type-block';
       row.innerHTML = `
-        <strong style="color:var(--primary-dark); font-size:0.98rem;">${st}</strong>
+        <strong style="color:#312e81; font-size:0.98rem;">${st}</strong>
         <div class="form-row" style="margin-top:10px;">
           <div class="form-group" style="margin-bottom:0;">
             <label>Number of ${st} Subjects Available:</label>
@@ -1297,7 +1401,7 @@
       const card = document.createElement('div');
       card.className = 'strength-card';
       card.innerHTML = `
-        <label for="strength_${cls}" style="margin-bottom:6px; color:var(--primary-dark);">${cls} Student Strength:</label>
+        <label for="strength_${cls}" style="margin-bottom:6px; color:#0369a1;">${cls} Student Strength:</label>
         <input type="number" id="strength_${cls}" value="${val}" min="1" max="300" placeholder="65">
       `;
       strengthContainer.appendChild(card);
@@ -1598,7 +1702,6 @@
       };
 
       if (isModifying && prevAllocs[st] && Object.keys(prevAllocs[st]).length > 0) {
-        // Keep existing valid student allocations when modifying an active token
         const keptAllot = {};
         const keptAuto = {};
         Object.entries(prevAllocs[st]).forEach(([sid, code]) => {
@@ -1618,7 +1721,6 @@
       }
     });
 
-    // Filter cgpaSubmissions to retain only students still in the updated roster
     const retainedCgpa = {};
     if (isModifying) {
       Object.entries(prevCgpa).forEach(([sid, subObj]) => {
@@ -1741,7 +1843,7 @@
       block.className = 'subject-type-block';
       block.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <strong style="font-size:1.05rem; color:var(--primary-dark);">${st}</strong>
+          <strong style="font-size:1.05rem; color:#312e81;">${st}</strong>
           <span class="badge-info">Method: ${cfg.method === 'FCFS' ? 'First Come - First Served' : cfg.method}</span>
         </div>
         <div class="table-wrapper">
@@ -1759,7 +1861,6 @@
       typesContainer.appendChild(block);
     });
 
-    // Render Full Roster Table with CGPA Editor + Delete/Reset Student Options
     const thead = document.getElementById('mgr-roster-head');
     const tbody = document.getElementById('mgr-roster-body');
 
@@ -1792,7 +1893,7 @@
               data-sid="${sid}"
               value="${rawCgpaVal}"
               placeholder="0.00">
-            <button type="button" class="btn btn-primary" style="flex:unset; padding:5px 9px; font-size:11.5px;" onclick="saveSingleStudentCgpa('${sid}', this)">Save</button>
+            <button type="button" class="btn btn-primary" style="flex:unset; padding:6px 10px; font-size:11.5px;" onclick="saveSingleStudentCgpa('${sid}', this)">Save</button>
           </div>
         </td>
       `;
@@ -1821,7 +1922,7 @@
       rowHtml += `
         <td>
           ${hasAnyStudentData
-            ? `<button type="button" class="btn btn-danger" style="flex:unset; padding:5px 10px; font-size:11.5px;" onclick="deleteStudentEnteredOptions('${sid}')">🗑 Reset Options</button>`
+            ? `<button type="button" class="btn btn-danger" style="flex:unset; padding:6px 11px; font-size:11.5px;" onclick="deleteStudentEnteredOptions('${sid}')">🗑 Reset Options</button>`
             : `<span style="font-size:0.8rem; color:var(--text-muted);">No entries</span>`
           }
         </td>
@@ -2100,7 +2201,7 @@
     const studentEntries = getOrderedStudentEntries(d.students);
 
     const rows = [
-      [`CET SUBJECT ALLOTMENT — ${subjectType.toUpperCase()}`],
+      [`STUDENT SUBJECT ALLOTMENT — ${subjectType.toUpperCase()}`],
       ["Token:", activeManagerToken],
       ["Department:", d.department],
       ["Semester:", d.semester],
@@ -2155,7 +2256,7 @@
     const subjectTypes = d.subjectTypes || Object.keys(d.subjectConfigs || {});
 
     const rows = [
-      ["CET COMPLETE SUBJECT ALLOCATION REPORT"],
+      ["STUDENT COMPLETE SUBJECT ALLOCATION REPORT"],
       ["Token:", activeManagerToken],
       ["Department:", d.department],
       ["Semester:", d.semester],
@@ -2292,12 +2393,12 @@
       if (method === "RANDOM") {
         card.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <strong style="font-size:1.05rem; color:var(--primary-dark);">${st}</strong>
+            <strong style="font-size:1.05rem; color:#312e81;">${st}</strong>
             <span class="badge-info">Method: Random Allocation</span>
           </div>
-          <div style="margin-top:12px; padding:14px; background:#e6f4ea; border-radius:8px; border:1px solid #b7dfbf;">
+          <div style="margin-top:12px; padding:14px; background:#ecfdf5; border-radius:10px; border:1px solid #6ee7b7;">
             ${myAllottedSub
-              ? `<strong>Allocated Subject:</strong> <span style="color:var(--success); font-size:1.05rem;">${myAllottedSub.code} — ${myAllottedSub.name}</span>`
+              ? `<strong>Allocated Subject:</strong> <span style="color:#065f46; font-size:1.05rem; font-weight:700;">${myAllottedSub.code} — ${myAllottedSub.name}</span>`
               : `<span style="color:var(--text-muted);">No subject allocated to your ID yet.</span>`
             }
           </div>
@@ -2336,12 +2437,12 @@
 
         card.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <strong style="font-size:1.05rem; color:var(--primary-dark);">${st}</strong>
+            <strong style="font-size:1.05rem; color:#312e81;">${st}</strong>
             <span class="badge-info">Method: First Come - First Served (Live)</span>
           </div>
           <p class="field-note" style="margin-top:6px;">
             ${myAllottedSub
-              ? `Current Selection: <strong style="color:var(--success);">${myAllottedSub.code} — ${myAllottedSub.name}</strong>. Selecting another open subject will automatically free your current slot.`
+              ? `Current Selection: <strong style="color:#059669;">${myAllottedSub.code} — ${myAllottedSub.name}</strong>. Selecting another open subject will automatically free your current slot.`
               : `Select your preferred available subject below. Subjects freeze automatically once full.`
             }
           </p>
@@ -2364,12 +2465,12 @@
 
         card.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <strong style="font-size:1.05rem; color:var(--primary-dark);">${st}</strong>
+            <strong style="font-size:1.05rem; color:#312e81;">${st}</strong>
             <span class="badge-info">Method: CGPA Based (2 Choices)</span>
           </div>
           ${myAllottedSub ? `
-            <div style="margin-top:10px; padding:12px; background:#e6f4ea; border-radius:6px; border:1px solid #b7dfbf;">
-              <strong>Final Allotted Subject:</strong> <span style="color:var(--success);">${myAllottedSub.code} — ${myAllottedSub.name}</span>
+            <div style="margin-top:10px; padding:12px; background:#ecfdf5; border-radius:8px; border:1px solid #6ee7b7;">
+              <strong>Final Allotted Subject:</strong> <span style="color:#065f46; font-weight:700;">${myAllottedSub.code} — ${myAllottedSub.name}</span>
             </div>
           ` : ''}
           <div class="form-row" style="margin-top:12px;">
@@ -2407,8 +2508,8 @@
 
       const cgpaBox = document.createElement('div');
       cgpaBox.className = 'panel-box';
-      cgpaBox.style.background = '#e8f0fe';
-      cgpaBox.style.borderColor = '#1a73e8';
+      cgpaBox.style.background = 'linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%)';
+      cgpaBox.style.borderColor = '#4f46e5';
       cgpaBox.innerHTML = `
         <div class="step-header">Submit Your CGPA &amp; Preferences</div>
         <div class="form-row" style="align-items:flex-end;">
@@ -2417,7 +2518,7 @@
             <input type="number" id="student-cgpa-input" step="0.01" min="0" max="10" value="${savedCgpa}" placeholder="e.g. 8.65">
           </div>
           <div>
-            <button class="btn btn-success" style="padding:11px 24px;" onclick="submitStudentCgpaChoices()">Save CGPA &amp; Choices</button>
+            <button class="btn btn-success" style="padding:12px 26px;" onclick="submitStudentCgpaChoices()">Save CGPA &amp; Choices</button>
           </div>
         </div>
       `;
