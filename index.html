@@ -547,6 +547,17 @@
       gap: 10px;
     }
 
+    .first-attempt-banner {
+      background: #fefce8;
+      border: 1.5px solid #fde047;
+      border-left: 5px solid var(--amber);
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 18px;
+      font-size: 0.9rem;
+      color: #78350f;
+    }
+
     .student-details-card {
       background: #eff6ff;
       padding: 18px 20px;
@@ -862,7 +873,7 @@
         <p class="field-note" style="margin-bottom:14px;">
           <strong>Random Allocation:</strong> Immediately distributes uploaded students equally across subjects within max capacity.<br>
           <strong>First Come - First Served:</strong> Students log in with the token and claim live open slots (subjects freeze when full; students may switch choices).<br>
-          <strong>CGPA:</strong> Students log in with the token, enter their CGPA, and submit up to 5 subject choices (1st to 5th) with live higher-CGPA counts and predicted allotment.
+          <strong>CGPA:</strong> Students log in with the token, enter their CGPA, and submit up to 5 subject choices (1st to 5th) with live preview of probable allotment before final submission.
         </p>
         <div id="allocation-methods-container"></div>
       </div>
@@ -1074,6 +1085,7 @@
   let activeStudentData = null;
   let activeStudentRef = null;
   let selectedStudentId = "";
+  let cgpaPreviewActive = false; // Tracks whether student clicked "Save & Preview Live Standing"
 
   function showView(viewId) {
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -1103,7 +1115,6 @@
     return entries;
   }
 
-  // Extract ordered choice codes (choice1..choice5) for a student's submission on a subject type
   function getStudentChoiceList(choiceObj) {
     if (!choiceObj) return [];
     const list = [];
@@ -1112,6 +1123,15 @@
       if (val) list.push(val);
     }
     return list;
+  }
+
+  function formatTimestamp(ts) {
+    if (!ts) return null;
+    try {
+      return new Date(ts).toLocaleString();
+    } catch (e) {
+      return null;
+    }
   }
 
   /* --- 1. LOGIN HANDLERS --- */
@@ -1948,7 +1968,7 @@
     subjectTypes.forEach(st => {
       headHtml += `<th>${st} (Allotted)</th><th>${st} (Choices 1–5)</th>`;
     });
-    headHtml += `<th>Student Options</th></tr>`;
+    headHtml += `<th>First Selection Time</th><th>Student Options</th></tr>`;
     thead.innerHTML = headHtml;
 
     tbody.innerHTML = '';
@@ -1960,6 +1980,10 @@
       const slDisplay = sInfo.slNo || (idx + 1);
 
       let hasAnyStudentData = Boolean(subData);
+      const firstTimeTs = (subData && (subData.firstSubmittedAt || subData.submittedAt))
+        || (d.firstSelectionTimes && d.firstSelectionTimes[sid])
+        || null;
+      const firstTimeFormatted = formatTimestamp(firstTimeTs) || "-";
 
       let rowHtml = `
         <td>${slDisplay}</td>
@@ -2001,6 +2025,7 @@
       });
 
       rowHtml += `
+        <td style="font-size:0.8rem; color:var(--text-muted);">${firstTimeFormatted}</td>
         <td>
           ${hasAnyStudentData
             ? `<button type="button" class="btn btn-danger" style="flex:unset; padding:6px 11px; font-size:11.5px;" onclick="deleteStudentEnteredOptions('${sid}')">Reset Options</button>`
@@ -2027,6 +2052,7 @@
 
     const updates = {};
     updates[`cgpaSubmissions/${sid}`] = null;
+    updates[`firstSelectionTimes/${sid}`] = null;
 
     const subjectTypes = d.subjectTypes || Object.keys(d.subjectConfigs || {});
     subjectTypes.forEach(st => {
@@ -2036,6 +2062,7 @@
 
     db.ref(`allocations/${activeManagerToken}`).update(updates).then(() => {
       if (activeManagerData.cgpaSubmissions) delete activeManagerData.cgpaSubmissions[sid];
+      if (activeManagerData.firstSelectionTimes) delete activeManagerData.firstSelectionTimes[sid];
       subjectTypes.forEach(st => {
         if (activeManagerData.allocations && activeManagerData.allocations[st]) {
           delete activeManagerData.allocations[st][sid];
@@ -2286,7 +2313,7 @@
       ["Allocation Method:", cfg.method],
       ["Exported On:", new Date().toLocaleString()],
       [],
-      ["Sl No", "Class", "KTU ID", "Student Name", "CGPA", "Allotted Course Code", "Allotted Subject Name", "Allocation Source"]
+      ["Sl No", "Class", "KTU ID", "Student Name", "CGPA", "Allotted Course Code", "Allotted Subject Name", "Allocation Source", "First Selection Time"]
     ];
 
     studentEntries.forEach(([sid, sInfo], idx) => {
@@ -2295,6 +2322,9 @@
       const code = currentAllot[sid] || "Unallotted";
       const subObj = cfg.subjects.find(x => x.code === code);
       const source = !currentAllot[sid] ? "-" : (autoFlags[sid] ? "Random Auto-Fill" : cfg.method);
+      const firstTs = (subData && (subData.firstSubmittedAt || subData.submittedAt))
+        || (d.firstSelectionTimes && d.firstSelectionTimes[sid])
+        || null;
 
       rows.push([
         sInfo.slNo || (idx + 1),
@@ -2304,7 +2334,8 @@
         cgpaVal,
         code,
         subObj ? subObj.name : "-",
-        source
+        source,
+        formatTimestamp(firstTs) || "-"
       ]);
     });
 
@@ -2318,7 +2349,7 @@
     const ws = XLSX.utils.aoa_to_sheet(rows);
     ws['!cols'] = [
       { wch: 8 }, { wch: 10 }, { wch: 18 }, { wch: 32 },
-      { wch: 10 }, { wch: 22 }, { wch: 40 }, { wch: 20 }
+      { wch: 10 }, { wch: 22 }, { wch: 40 }, { wch: 20 }, { wch: 24 }
     ];
 
     const wb = XLSX.utils.book_new();
@@ -2342,7 +2373,7 @@
       []
     ];
 
-    const header = ["Sl No", "Class", "KTU ID", "Student Name", "CGPA"];
+    const header = ["Sl No", "Class", "KTU ID", "Student Name", "CGPA", "First Selection Time"];
     subjectTypes.forEach(st => {
       header.push(`${st} - Course Code`, `${st} - Subject Name`);
     });
@@ -2353,8 +2384,11 @@
     studentEntries.forEach(([sid, sInfo], idx) => {
       const subData = (d.cgpaSubmissions && d.cgpaSubmissions[sid]) ? d.cgpaSubmissions[sid] : null;
       const cgpaVal = (subData && subData.cgpa !== undefined && subData.cgpa !== null) ? subData.cgpa : "";
+      const firstTs = (subData && (subData.firstSubmittedAt || subData.submittedAt))
+        || (d.firstSelectionTimes && d.firstSelectionTimes[sid])
+        || null;
 
-      const r = [sInfo.slNo || (idx + 1), sInfo.className, sInfo.ktuId, sInfo.name, cgpaVal];
+      const r = [sInfo.slNo || (idx + 1), sInfo.className, sInfo.ktuId, sInfo.name, cgpaVal, formatTimestamp(firstTs) || "-"];
       subjectTypes.forEach(st => {
         const code = (d.allocations && d.allocations[st] && d.allocations[st][sid]) ? d.allocations[st][sid] : "Unallotted";
         const subObj = d.subjectConfigs[st].subjects.find(x => x.code === code);
@@ -2389,6 +2423,7 @@
 
       activeStudentToken = token;
       selectedStudentId = "";
+      cgpaPreviewActive = false;
       document.getElementById('stud-portal-token').innerText = token;
       document.getElementById('stud-portal-dept').innerText = data.department || "-";
       document.getElementById('stud-portal-sem').innerText = data.semester || "-";
@@ -2410,6 +2445,7 @@
       activeStudentRef = db.ref(`allocations/${token}`);
       activeStudentRef.on('value', liveSnap => {
         if (!liveSnap.exists()) return;
+        const isFirstLoad = !activeStudentData;
         activeStudentData = liveSnap.val();
         if (activeStudentData.disabled === true) {
           alert("This token has been deactivated by faculty.");
@@ -2417,6 +2453,11 @@
           return;
         }
         if (selectedStudentId) {
+          // If student already submitted previously, enable live preview automatically on load
+          const existingSub = activeStudentData.cgpaSubmissions && activeStudentData.cgpaSubmissions[selectedStudentId];
+          if (isFirstLoad && existingSub && existingSub.choices) {
+            cgpaPreviewActive = true;
+          }
           renderStudentSubjectCards();
         }
       });
@@ -2432,6 +2473,7 @@
     }
     selectedStudentId = "";
     activeStudentData = null;
+    cgpaPreviewActive = false;
     showView('initial-view');
   }
 
@@ -2440,10 +2482,106 @@
     const area = document.getElementById('student-action-area');
     if (!selectedStudentId) {
       area.style.display = 'none';
+      cgpaPreviewActive = false;
       return;
     }
+
+    // Automatically show live standing if this student already has a saved submission
+    const existingSub = activeStudentData && activeStudentData.cgpaSubmissions && activeStudentData.cgpaSubmissions[selectedStudentId];
+    cgpaPreviewActive = Boolean(existingSub && existingSub.choices);
+
     area.style.display = 'block';
     renderStudentSubjectCards();
+  }
+
+  /* --- DYNAMIC CHOICE DROPDOWN EXCLUSION (NO DUPLICATE SUBJECTS ACROSS CHOICES) --- */
+  function syncCgpaDropdownOptions(subjectType) {
+    const d = activeStudentData;
+    if (!d || !d.subjectConfigs || !d.subjectConfigs[subjectType]) return;
+    const subjects = d.subjectConfigs[subjectType].subjects || [];
+
+    const selects = Array.from(document.querySelectorAll(`.cgpa-choice-select[data-subject-type="${subjectType}"]`));
+    selects.sort((a, b) => Number(a.getAttribute('data-choice-num')) - Number(b.getAttribute('data-choice-num')));
+
+    // Track selections made in earlier dropdowns so later dropdowns exclude them
+    const selectedAbove = new Set();
+
+    selects.forEach(sel => {
+      const cNum = Number(sel.getAttribute('data-choice-num'));
+      const ordinalLabel = CHOICE_ORDINAL_LABELS[cNum - 1] || `Choice ${cNum}`;
+      let currentVal = sel.value;
+
+      // If currentVal was just chosen in an earlier choice dropdown, clear it
+      if (currentVal && selectedAbove.has(currentVal)) {
+        currentVal = "";
+      }
+
+      let optionsHtml = `<option value="">-- Select ${ordinalLabel} --</option>`;
+      subjects.forEach(sub => {
+        if (!selectedAbove.has(sub.code)) {
+          const isSel = sub.code === currentVal ? 'selected' : '';
+          optionsHtml += `<option value="${sub.code}" ${isSel}>${sub.code} — ${sub.name} (Max: ${sub.maxStudents})</option>`;
+        }
+      });
+
+      sel.innerHTML = optionsHtml;
+      sel.value = currentVal;
+
+      if (currentVal) {
+        selectedAbove.add(currentVal);
+      }
+    });
+  }
+
+  function onCgpaChoiceDropdownChanged(subjectType) {
+    syncCgpaDropdownOptions(subjectType);
+    if (cgpaPreviewActive) {
+      refreshStudentCgpaLiveStats();
+    }
+  }
+
+  // First button click: "Save & Preview Live Standing" -> reveals live probable subject & higher-CGPA table
+  function previewStudentCgpaStanding() {
+    const sid = selectedStudentId;
+    if (!sid || !activeStudentToken) return;
+
+    const cgpaVal = parseFloat(document.getElementById('student-cgpa-input').value);
+    if (isNaN(cgpaVal) || cgpaVal <= 0 || cgpaVal > 10) {
+      alert("Please enter a valid CGPA between 0.01 and 10.00 first.");
+      document.getElementById('student-cgpa-input').focus();
+      return;
+    }
+
+    const d = activeStudentData;
+    const subjectTypes = d.subjectTypes || Object.keys(d.subjectConfigs || {});
+
+    for (const st of subjectTypes) {
+      const cfg = d.subjectConfigs[st];
+      if (!cfg || cfg.method !== "CGPA") continue;
+
+      const selects = Array.from(document.querySelectorAll(`.cgpa-choice-select[data-subject-type="${st}"]`));
+      const hasAnyChoice = selects.some(s => s.value !== "");
+      if (!hasAnyChoice) {
+        alert(`Please select at least your 1st Choice for ${st} before previewing.`);
+        return;
+      }
+    }
+
+    cgpaPreviewActive = true;
+    subjectTypes.forEach(st => {
+      const cfg = d.subjectConfigs[st];
+      if (cfg && cfg.method === "CGPA") {
+        const previewContainer = document.getElementById(`cgpa-live-preview-section-${slugify(st)}`);
+        if (previewContainer) previewContainer.style.display = 'block';
+      }
+    });
+
+    refreshStudentCgpaLiveStats();
+
+    const firstPreview = document.querySelector('[id^="cgpa-live-preview-section-"]');
+    if (firstPreview) {
+      firstPreview.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
   }
 
   // Simulate exact 5-pass CGPA merit allocation live (including student's current dropdown choices & CGPA)
@@ -2511,6 +2649,8 @@
 
   // Live refresh of simple Higher-CGPA Choice 1..5 counts & predicted subject allotted as of now
   function refreshStudentCgpaLiveStats() {
+    if (!cgpaPreviewActive) return;
+
     const d = activeStudentData;
     const sid = selectedStudentId;
     if (!d || !sid) return;
@@ -2535,11 +2675,13 @@
       if (!cfg || cfg.method !== "CGPA") return;
 
       const slug = slugify(st);
+      const previewSection = document.getElementById(`cgpa-live-preview-section-${slug}`);
       const tbody = document.getElementById(`cgpa-stats-tbody-${slug}`);
       const predictedBox = document.getElementById(`cgpa-predicted-box-${slug}`);
-      if (!tbody || !predictedBox) return;
+      if (!tbody || !predictedBox || !previewSection) return;
 
-      // Read student's currently selected choices in order (Choice 1..5)
+      previewSection.style.display = 'block';
+
       const selects = Array.from(document.querySelectorAll(`.cgpa-choice-select[data-subject-type="${st}"]`));
       selects.sort((a, b) => Number(a.getAttribute('data-choice-num')) - Number(b.getAttribute('data-choice-num')));
 
@@ -2553,11 +2695,10 @@
         }
       });
 
-      // Update Predicted Allotment Banner ("Subject you will be allotted as of now")
       const myDraftCodes = mySelectedChoices.map(x => x.code);
       if (!hasValidCgpa || myDraftCodes.length === 0) {
         predictedBox.className = "predicted-allot-box warning-state";
-        predictedBox.innerHTML = `<strong>Subject Allotted As of Now:</strong> Enter your CGPA and select your choices above to see which subject you will get right now.`;
+        predictedBox.innerHTML = `<strong>Probable Subject Allotted As of Now:</strong> Enter your CGPA and select your choices above, then click <strong>Save &amp; Preview Live Standing</strong>.`;
       } else {
         const predictedCode = simulateLiveCgpaAllotmentForMe(st, cfg.subjects, sid, activeCgpa, myDraftCodes);
         if (predictedCode) {
@@ -2566,16 +2707,15 @@
           const matchedChoice = mySelectedChoices.find(x => x.code === predictedCode);
           const choiceLabel = matchedChoice ? ` (Your ${CHOICE_ORDINAL_LABELS[matchedChoice.choiceNum - 1]})` : "";
           predictedBox.className = "predicted-allot-box";
-          predictedBox.innerHTML = `<strong>Subject Allotted As of Now:</strong> ${predictedCode} — ${subName}${choiceLabel}`;
+          predictedBox.innerHTML = `<strong>Probable Subject Allotted As of Now:</strong> ${predictedCode} — ${subName}${choiceLabel}<br><span style="font-size:0.82rem; font-weight:500;">Click <strong>Save &amp; Submit Choices</strong> below to confirm and record your choices.</span>`;
         } else {
           predictedBox.className = "predicted-allot-box warning-state";
-          predictedBox.innerHTML = `<strong>Subject Allotted As of Now:</strong> None of your selected choices have seats left for your CGPA. Please add more backup choices (up to 5th Choice).`;
+          predictedBox.innerHTML = `<strong>Probable Subject Allotted As of Now:</strong> None of your selected choices currently have seats left for your CGPA. Consider adding more backup choices before submitting.`;
         }
       }
 
-      // Build rows ONLY for the subjects the student selected in Choice 1..5
       if (mySelectedChoices.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">Select your subject choices above to view max seats and higher-CGPA counts.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted);">Select your subject choices above to view max seats and higher-CGPA counts.</td></tr>`;
         return;
       }
 
@@ -2585,7 +2725,6 @@
         const maxSeats = sub ? sub.maxStudents : "-";
         const choiceLabel = CHOICE_ORDINAL_LABELS[item.choiceNum - 1] || `Choice ${item.choiceNum}`;
 
-        // Count higher-CGPA students who put this subject as Choice 1, Choice 2, Choice 3, Choice 4, Choice 5
         const higherCounts = [0, 0, 0, 0, 0];
 
         if (hasValidCgpa) {
@@ -2633,6 +2772,20 @@
     const sid = selectedStudentId;
     const area = document.getElementById('student-action-area');
     area.innerHTML = '';
+
+    // Show First Subject Selection Timestamp Banner if student has attempted selection earlier
+    const existingCgpaSub = (d.cgpaSubmissions && d.cgpaSubmissions[sid]) ? d.cgpaSubmissions[sid] : null;
+    const firstSelectionTs = (existingCgpaSub && (existingCgpaSub.firstSubmittedAt || existingCgpaSub.submittedAt))
+      || (d.firstSelectionTimes && d.firstSelectionTimes[sid])
+      || null;
+
+    if (firstSelectionTs) {
+      const formattedFirstTime = formatTimestamp(firstSelectionTs);
+      const historyBanner = document.createElement('div');
+      historyBanner.className = 'first-attempt-banner';
+      historyBanner.innerHTML = `<strong>⏱ Previous Selection Record:</strong> Your first subject selection for this token was recorded on <strong>${formattedFirstTime}</strong>.${existingCgpaSub && existingCgpaSub.updatedAt ? ` (Last updated: ${formatTimestamp(existingCgpaSub.updatedAt)})` : ''}`;
+      area.appendChild(historyBanner);
+    }
 
     const subjectTypes = d.subjectTypes || Object.keys(d.subjectConfigs || {});
     let hasCgpaSubjects = false;
@@ -2730,7 +2883,7 @@
           choiceDropdownsHtml += `
             <div class="form-group" style="margin-bottom:0;">
               <label>${ordinalLabel}${reqNote}:</label>
-              <select class="cgpa-choice-select" data-subject-type="${st}" data-choice-num="${cNum}" onchange="refreshStudentCgpaLiveStats()">
+              <select class="cgpa-choice-select" data-subject-type="${st}" data-choice-num="${cNum}" onchange="onCgpaChoiceDropdownChanged('${st}')">
                 <option value="">-- Select ${ordinalLabel} --</option>
                 ${optionsHtml}
               </select>
@@ -2752,29 +2905,31 @@
             ${choiceDropdownsHtml}
           </div>
 
-          <div id="cgpa-predicted-box-${slug}" class="predicted-allot-box warning-state">
-            <strong>Subject Allotted As of Now:</strong> Enter your CGPA and select your choices above.
-          </div>
+          <div id="cgpa-live-preview-section-${slug}" style="display:${cgpaPreviewActive ? 'block' : 'none'};">
+            <div id="cgpa-predicted-box-${slug}" class="predicted-allot-box warning-state">
+              <strong>Probable Subject Allotted As of Now:</strong> Click <strong>Save &amp; Preview Live Standing</strong> below to check.
+            </div>
 
-          <div style="margin-top:16px;">
-            <label style="color:var(--navy); font-size:0.86rem;">Students With Higher CGPA Who Opted for Your Selected Choices:</label>
-            <div class="table-wrapper">
-              <table class="overview-table">
-                <thead>
-                  <tr>
-                    <th>Your Preference</th>
-                    <th>Course Code</th>
-                    <th>Subject Name</th>
-                    <th>Max Seats</th>
-                    <th>Higher CGPA (Choice 1)</th>
-                    <th>Higher CGPA (Choice 2)</th>
-                    <th>Higher CGPA (Choice 3)</th>
-                    <th>Higher CGPA (Choice 4)</th>
-                    <th>Higher CGPA (Choice 5)</th>
-                  </tr>
-                </thead>
-                <tbody id="cgpa-stats-tbody-${slug}"></tbody>
-              </table>
+            <div style="margin-top:16px;">
+              <label style="color:var(--navy); font-size:0.86rem;">Students With Higher CGPA Who Opted for Your Selected Choices:</label>
+              <div class="table-wrapper">
+                <table class="overview-table">
+                  <thead>
+                    <tr>
+                      <th>Your Preference</th>
+                      <th>Course Code</th>
+                      <th>Subject Name</th>
+                      <th>Max Seats</th>
+                      <th>Higher CGPA (Choice 1)</th>
+                      <th>Higher CGPA (Choice 2)</th>
+                      <th>Higher CGPA (Choice 3)</th>
+                      <th>Higher CGPA (Choice 4)</th>
+                      <th>Higher CGPA (Choice 5)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cgpa-stats-tbody-${slug}"></tbody>
+                </table>
+              </div>
             </div>
           </div>
         `;
@@ -2785,7 +2940,11 @@
             const savedVal = savedChoiceObj[`choice${cNum}`];
             if (selEl && savedVal) selEl.value = savedVal;
           }
-          refreshStudentCgpaLiveStats();
+          // Filter out already chosen subjects from subsequent choice dropdowns
+          syncCgpaDropdownOptions(st);
+          if (cgpaPreviewActive) {
+            refreshStudentCgpaLiveStats();
+          }
         }, 0);
       }
 
@@ -2801,20 +2960,27 @@
       cgpaBox.style.background = '#eff6ff';
       cgpaBox.style.borderColor = '#93c5fd';
       cgpaBox.innerHTML = `
-        <div class="step-header">Submit Your CGPA &amp; Preferences (Up to 5 Choices)</div>
-        <div class="form-row" style="align-items:flex-end;">
-          <div class="form-group" style="margin-bottom:0; max-width:260px;">
+        <div class="step-header">Preview &amp; Submit Your CGPA Preferences</div>
+        <p class="field-note" style="margin-bottom:12px;">
+          1. Click <strong>Save &amp; Preview Live Standing</strong> to see your live Higher-CGPA counts and probable allotted subject.<br>
+          2. Click <strong>Save &amp; Submit Choices</strong> to permanently record your preferences.
+        </p>
+        <div class="form-row" style="align-items:flex-end; flex-wrap:wrap;">
+          <div class="form-group" style="margin-bottom:0; max-width:240px;">
             <label>Enter Your CGPA (0.00 – 10.00):</label>
-            <input type="number" id="student-cgpa-input" step="0.01" min="0" max="10" value="${savedCgpa}" placeholder="e.g. 8.65" oninput="refreshStudentCgpaLiveStats()">
+            <input type="number" id="student-cgpa-input" step="0.01" min="0" max="10" value="${savedCgpa}" placeholder="e.g. 8.65" oninput="if(cgpaPreviewActive) refreshStudentCgpaLiveStats()">
           </div>
-          <div>
-            <button class="btn btn-primary" style="padding:11px 24px;" onclick="submitStudentCgpaChoices()">Save CGPA &amp; Choices</button>
+          <div style="display:flex; gap:12px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-navy" style="flex:unset; padding:11px 20px;" onclick="previewStudentCgpaStanding()">🔍 Save &amp; Preview Live Standing</button>
+            <button type="button" class="btn btn-success" style="flex:unset; padding:11px 22px;" onclick="submitStudentCgpaChoices()">✅ Save &amp; Submit Choices</button>
           </div>
         </div>
       `;
       area.appendChild(cgpaBox);
 
-      setTimeout(() => refreshStudentCgpaLiveStats(), 0);
+      if (cgpaPreviewActive) {
+        setTimeout(() => refreshStudentCgpaLiveStats(), 0);
+      }
     }
   }
 
@@ -2850,11 +3016,14 @@
         alert(`Sorry! ${targetCode} just reached its maximum student limit and froze. Please select another available subject.`);
       } else {
         db.ref(`allocations/${activeStudentToken}/autoAssigned/${subjectType}/${sid}`).remove();
+        // Record first selection timestamp if not already recorded
+        const firstTimeRef = db.ref(`allocations/${activeStudentToken}/firstSelectionTimes/${sid}`);
+        firstTimeRef.transaction(existingTs => existingTs || Date.now());
       }
     });
   }
 
-  /* --- 14. SAVE STUDENT CGPA & UP TO 5 PREFERENCES --- */
+  /* --- 14. SAVE & SUBMIT STUDENT CGPA & UP TO 5 PREFERENCES --- */
   function submitStudentCgpaChoices() {
     const sid = selectedStudentId;
     if (!sid || !activeStudentToken) return;
@@ -2903,12 +3072,35 @@
       choices[st] = stChoiceObj;
     }
 
-    db.ref(`allocations/${activeStudentToken}/cgpaSubmissions/${sid}`).set({
+    // Preserve the very first submission timestamp if the student submitted earlier
+    const existingSub = (d.cgpaSubmissions && d.cgpaSubmissions[sid]) ? d.cgpaSubmissions[sid] : null;
+    const existingFirstTs = (existingSub && (existingSub.firstSubmittedAt || existingSub.submittedAt))
+      || (d.firstSelectionTimes && d.firstSelectionTimes[sid])
+      || null;
+    const nowTs = Date.now();
+    const firstSubmittedAt = existingFirstTs || nowTs;
+
+    const updates = {};
+    updates[`cgpaSubmissions/${sid}`] = {
       cgpa: cgpaVal,
       choices: choices,
-      submittedAt: Date.now()
-    }).then(() => {
-      alert("Your CGPA and Subject Choices (up to 5 preferences) have been saved successfully!");
+      firstSubmittedAt: firstSubmittedAt,
+      submittedAt: firstSubmittedAt,
+      updatedAt: existingFirstTs ? nowTs : null
+    };
+    if (!existingFirstTs) {
+      updates[`firstSelectionTimes/${sid}`] = firstSubmittedAt;
+    }
+
+    db.ref(`allocations/${activeStudentToken}`).update(updates).then(() => {
+      cgpaPreviewActive = true;
+      refreshStudentCgpaLiveStats();
+      const firstTimeStr = formatTimestamp(firstSubmittedAt);
+      if (existingFirstTs) {
+        alert(`Your updated CGPA and Subject Choices have been submitted!\n\nOriginal First Selection Time: ${firstTimeStr}`);
+      } else {
+        alert(`Your CGPA and Subject Choices have been submitted successfully!\n\nRecorded Time: ${firstTimeStr}`);
+      }
     }).catch(err => alert("Error saving choices: " + err.message));
   }
 </script>
