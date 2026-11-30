@@ -55,7 +55,7 @@
 
     .container {
       width: 100%;
-      max-width: 1080px;
+      max-width: 1120px;
       background: var(--card-bg);
       padding: 0 0 36px 0;
       border-radius: 14px;
@@ -313,6 +313,17 @@
       display: inline-block;
     }
 
+    .badge-warning-soft {
+      color: #92400e;
+      font-weight: 600;
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      display: inline-block;
+    }
+
     .badge-info {
       color: #1e40af;
       font-weight: 600;
@@ -348,6 +359,13 @@
 
     .form-row .form-group {
       flex: 1;
+    }
+
+    .choices-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
     }
 
     label {
@@ -556,6 +574,10 @@
 
     .subject-type-block:nth-child(even) {
       border-left-color: var(--teal);
+    }
+
+    .highlighted-choice-row {
+      background-color: #eff6ff !important;
     }
 
     @media (max-width: 640px) {
@@ -828,7 +850,7 @@
         <p class="field-note" style="margin-bottom:14px;">
           <strong>Random Allocation:</strong> Immediately distributes uploaded students equally across subjects within max capacity.<br>
           <strong>First Come - First Served:</strong> Students log in with the token and claim live open slots (subjects freeze when full; students may switch choices).<br>
-          <strong>CGPA:</strong> Students log in with the token, enter their CGPA, and submit 1st &amp; 2nd choices for faculty-triggered merit allocation.
+          <strong>CGPA:</strong> Students log in with the token, enter their CGPA, and submit up to 5 subject choices (1st to 5th) with live seat demand &amp; CGPA rank standings.
         </p>
         <div id="allocation-methods-container"></div>
       </div>
@@ -1018,6 +1040,14 @@
     "S8C1", "S8C2"
   ];
 
+  const CHOICE_ORDINAL_LABELS = [
+    "1st Choice",
+    "2nd Choice",
+    "3rd Choice",
+    "4th Choice",
+    "5th Choice"
+  ];
+
   let currentStaffRole = "FACULTY";
   let editingTokenCode = null;
   let editingExistingTokenData = null;
@@ -1059,6 +1089,17 @@
       return orderA - orderB;
     });
     return entries;
+  }
+
+  // Extract ordered choice codes (choice1..choice5) for a student's submission on a subject type
+  function getStudentChoiceList(choiceObj) {
+    if (!choiceObj) return [];
+    const list = [];
+    for (let idx = 1; idx <= 5; idx++) {
+      const val = choiceObj[`choice${idx}`];
+      if (val) list.push(val);
+    }
+    return list;
   }
 
   /* --- 1. LOGIN HANDLERS --- */
@@ -1361,7 +1402,7 @@
 
     selected.forEach(st => {
       const slug = slugify(st);
-      const choicesVal = prevChoices[st] || 3;
+      const choicesVal = prevChoices[st] || 5;
       const maxVal = prevMax[st] || 60;
       const methodVal = prevMethods[st] || "FCFS";
 
@@ -1392,7 +1433,7 @@
           <select id="method_${slug}">
             <option value="RANDOM" ${methodVal === 'RANDOM' ? 'selected' : ''}>Random Allocation</option>
             <option value="FCFS" ${methodVal === 'FCFS' ? 'selected' : ''}>First Come - First Served</option>
-            <option value="CGPA" ${methodVal === 'CGPA' ? 'selected' : ''}>CGPA (1st &amp; 2nd Choice)</option>
+            <option value="CGPA" ${methodVal === 'CGPA' ? 'selected' : ''}>CGPA (Up to 5 Choices)</option>
           </select>
         </div>
       `;
@@ -1871,7 +1912,7 @@
       block.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <strong style="font-size:1.02rem; color:var(--navy);">${st}</strong>
-          <span class="badge-info">Method: ${cfg.method === 'FCFS' ? 'First Come - First Served' : cfg.method}</span>
+          <span class="badge-info">Method: ${cfg.method === 'FCFS' ? 'First Come - First Served' : (cfg.method === 'CGPA' ? 'CGPA (Up to 5 Choices)' : cfg.method)}</span>
         </div>
         <div class="table-wrapper">
           <table class="overview-table">
@@ -1893,7 +1934,7 @@
 
     let headHtml = `<tr><th>Sl No</th><th>Class</th><th>KTU ID</th><th>Student Name</th><th>CGPA (Enter / Edit)</th>`;
     subjectTypes.forEach(st => {
-      headHtml += `<th>${st} (Allotted)</th><th>${st} (Choices)</th>`;
+      headHtml += `<th>${st} (Allotted)</th><th>${st} (Choices 1–5)</th>`;
     });
     headHtml += `<th>Student Options</th></tr>`;
     thead.innerHTML = headHtml;
@@ -1938,9 +1979,10 @@
 
         let choiceText = '-';
         if (subData && subData.choices && subData.choices[st]) {
-          const c1 = subData.choices[st].choice1 || '-';
-          const c2 = subData.choices[st].choice2 || '-';
-          choiceText = `1st: ${c1} | 2nd: ${c2}`;
+          const orderedChoices = getStudentChoiceList(subData.choices[st]);
+          if (orderedChoices.length > 0) {
+            choiceText = orderedChoices.map((code, cIdx) => `${cIdx + 1}: ${code}`).join(' | ');
+          }
         }
 
         rowHtml += `<td>${allottedText}</td><td style="font-size:0.8rem; color:var(--text-muted);">${choiceText}</td>`;
@@ -2054,7 +2096,7 @@
     }).catch(err => alert("Error saving CGPAs: " + err.message));
   }
 
-  /* --- 10. CGPA ALLOCATION, RANDOM FILL & UNDO RANDOM FILL --- */
+  /* --- 10. CGPA ALLOCATION (UP TO 5 CHOICES), RANDOM FILL & UNDO RANDOM FILL --- */
   function runCgpaAllocation(subjectType) {
     const d = activeManagerData;
     const cfg = d.subjectConfigs[subjectType];
@@ -2075,12 +2117,14 @@
     orderedStudents.forEach(([sid]) => {
       const entry = d.cgpaSubmissions ? d.cgpaSubmissions[sid] : null;
       if (entry && entry.choices && entry.choices[subjectType]) {
-        applicants.push({
-          sid: sid,
-          cgpa: parseFloat(entry.cgpa) || 0,
-          choice1: entry.choices[subjectType].choice1,
-          choice2: entry.choices[subjectType].choice2
-        });
+        const choiceList = getStudentChoiceList(entry.choices[subjectType]);
+        if (choiceList.length > 0) {
+          applicants.push({
+            sid: sid,
+            cgpa: parseFloat(entry.cgpa) || 0,
+            choices: choiceList
+          });
+        }
       }
     });
 
@@ -2089,24 +2133,20 @@
       return;
     }
 
+    // Sort descending by CGPA (ties preserve original roster order)
     applicants.sort((a, b) => b.cgpa - a.cgpa);
 
-    const unallocatedAfterPass1 = [];
-    applicants.forEach(app => {
-      if (app.choice1 && countMap[app.choice1] !== undefined && countMap[app.choice1] < maxMap[app.choice1]) {
-        allocated[app.sid] = app.choice1;
-        countMap[app.choice1]++;
-      } else {
-        unallocatedAfterPass1.push(app);
-      }
-    });
-
-    unallocatedAfterPass1.forEach(app => {
-      if (app.choice2 && countMap[app.choice2] !== undefined && countMap[app.choice2] < maxMap[app.choice2]) {
-        allocated[app.sid] = app.choice2;
-        countMap[app.choice2]++;
-      }
-    });
+    // Run Passes 1 through 5 in merit order
+    for (let passIdx = 0; passIdx < 5; passIdx++) {
+      applicants.forEach(app => {
+        if (allocated[app.sid]) return;
+        const desiredCode = app.choices[passIdx];
+        if (desiredCode && countMap[desiredCode] !== undefined && countMap[desiredCode] < maxMap[desiredCode]) {
+          allocated[app.sid] = desiredCode;
+          countMap[desiredCode]++;
+        }
+      });
+    }
 
     const updates = {};
     updates[`allocations/${subjectType}`] = allocated;
@@ -2118,7 +2158,7 @@
       activeManagerData.allocations[subjectType] = allocated;
       activeManagerData.autoAssigned[subjectType] = {};
       renderAllocationManager();
-      alert(`CGPA Merit Allocation completed for ${subjectType}!\n${Object.keys(allocated).length} of ${applicants.length} applicants allotted based on 1st/2nd choices.`);
+      alert(`CGPA Merit Allocation (1st to 5th Choices) completed for ${subjectType}!\n${Object.keys(allocated).length} of ${applicants.length} applicants allotted.`);
     }).catch(err => alert("Error saving CGPA allocation: " + err.message));
   }
 
@@ -2396,6 +2436,137 @@
     renderStudentSubjectCards();
   }
 
+  // Compute live CGPA demand & higher-CGPA applicant counts per subject for the selected student
+  function getCgpaSubjectStandings(subjectType, subjectsList, mySid, myCgpaVal) {
+    const d = activeStudentData;
+    const submissions = d.cgpaSubmissions || {};
+    const studentsMap = d.students || {};
+    const myOrder = (studentsMap[mySid] && studentsMap[mySid].order !== undefined)
+      ? Number(studentsMap[mySid].order)
+      : Number.MAX_SAFE_INTEGER;
+    const hasValidMyCgpa = !isNaN(myCgpaVal) && myCgpaVal > 0;
+
+    // Collect all other applicants who chose any subject in this category
+    const otherApplicants = [];
+    Object.entries(submissions).forEach(([otherSid, entry]) => {
+      if (otherSid === mySid) return;
+      if (!studentsMap[otherSid]) return;
+      if (!entry || !entry.choices || !entry.choices[subjectType]) return;
+
+      const choiceList = getStudentChoiceList(entry.choices[subjectType]);
+      if (choiceList.length === 0) return;
+
+      const otherCgpa = parseFloat(entry.cgpa) || 0;
+      const otherOrder = (studentsMap[otherSid].order !== undefined)
+        ? Number(studentsMap[otherSid].order)
+        : Number.MAX_SAFE_INTEGER;
+
+      otherApplicants.push({
+        sid: otherSid,
+        cgpa: otherCgpa,
+        order: otherOrder,
+        choice1: choiceList[0],
+        allChoices: choiceList
+      });
+    });
+
+    const stats = {};
+    subjectsList.forEach(sub => {
+      const code = sub.code;
+      let total1stChoice = 0;
+      let totalAnyChoice = 0;
+      let higherCgpa1stChoice = 0;
+      let higherCgpaAnyChoice = 0;
+
+      otherApplicants.forEach(app => {
+        const is1st = app.choice1 === code;
+        const isAny = app.allChoices.includes(code);
+        if (is1st) total1stChoice++;
+        if (isAny) totalAnyChoice++;
+
+        if (hasValidMyCgpa) {
+          const isHigher = (app.cgpa > myCgpaVal) || (app.cgpa === myCgpaVal && app.order < myOrder);
+          if (isHigher) {
+            if (is1st) higherCgpa1stChoice++;
+            if (isAny) higherCgpaAnyChoice++;
+          }
+        }
+      });
+
+      stats[code] = {
+        total1stChoice,
+        totalAnyChoice,
+        higherCgpa1stChoice,
+        higherCgpaAnyChoice
+      };
+    });
+
+    return stats;
+  }
+
+  // Live refresh of CGPA standings table when student types CGPA or changes dropdowns
+  function refreshStudentCgpaLiveStats() {
+    const d = activeStudentData;
+    const sid = selectedStudentId;
+    if (!d || !sid) return;
+
+    const cgpaInput = document.getElementById('student-cgpa-input');
+    const typedCgpa = cgpaInput ? parseFloat(cgpaInput.value) : NaN;
+    const savedCgpa = (d.cgpaSubmissions && d.cgpaSubmissions[sid] && d.cgpaSubmissions[sid].cgpa !== undefined)
+      ? parseFloat(d.cgpaSubmissions[sid].cgpa)
+      : NaN;
+    const activeCgpa = !isNaN(typedCgpa) ? typedCgpa : savedCgpa;
+
+    const subjectTypes = d.subjectTypes || Object.keys(d.subjectConfigs || {});
+    subjectTypes.forEach(st => {
+      const cfg = d.subjectConfigs[st];
+      if (!cfg || cfg.method !== "CGPA") return;
+
+      const slug = slugify(st);
+      const tbody = document.getElementById(`cgpa-stats-tbody-${slug}`);
+      if (!tbody) return;
+
+      // Read currently selected choices in dropdowns for highlighting
+      const selectedCodes = new Set();
+      document.querySelectorAll(`.cgpa-choice-select[data-subject-type="${st}"]`).forEach(sel => {
+        if (sel.value) selectedCodes.add(sel.value);
+      });
+
+      const stats = getCgpaSubjectStandings(st, cfg.subjects, sid, activeCgpa);
+      const hasValidCgpa = !isNaN(activeCgpa) && activeCgpa > 0;
+
+      tbody.innerHTML = cfg.subjects.map(sub => {
+        const s = stats[sub.code] || { total1stChoice: 0, totalAnyChoice: 0, higherCgpa1stChoice: 0, higherCgpaAnyChoice: 0 };
+        const isPicked = selectedCodes.has(sub.code);
+
+        let higherDisplay = hasValidCgpa
+          ? `<strong>${s.higherCgpa1stChoice}</strong> (1st choice) / ${s.higherCgpaAnyChoice} (any)`
+          : `<span style="color:var(--text-muted);">Enter CGPA above</span>`;
+
+        let chanceBadge = '';
+        if (!hasValidCgpa) {
+          chanceBadge = `<span class="badge-info">Enter CGPA to check</span>`;
+        } else if (s.higherCgpa1stChoice < sub.maxStudents) {
+          const remaining = sub.maxStudents - s.higherCgpa1stChoice;
+          chanceBadge = `<span class="badge-active">✓ Within Cap (${remaining} seat${remaining === 1 ? '' : 's'} left)</span>`;
+        } else {
+          chanceBadge = `<span class="badge-disabled">⚠️ Cap Reached by Higher CGPA</span>`;
+        }
+
+        return `
+          <tr class="${isPicked ? 'highlighted-choice-row' : ''}">
+            <td><strong>${sub.code}</strong></td>
+            <td>${sub.name}</td>
+            <td><strong>${sub.maxStudents}</strong></td>
+            <td><strong>${s.total1stChoice}</strong> (1st) / ${s.totalAnyChoice} (all)</td>
+            <td>${higherDisplay}</td>
+            <td>${chanceBadge}</td>
+          </tr>
+        `;
+      }).join('');
+    });
+  }
+
   function renderStudentSubjectCards() {
     const d = activeStudentData;
     const sid = selectedStudentId;
@@ -2484,45 +2655,72 @@
         `;
       } else if (method === "CGPA") {
         hasCgpaSubjects = true;
+        const slug = slugify(st);
         const existingSub = (d.cgpaSubmissions && d.cgpaSubmissions[sid]) ? d.cgpaSubmissions[sid] : null;
-        const prevC1 = (existingSub && existingSub.choices && existingSub.choices[st]) ? existingSub.choices[st].choice1 : "";
-        const prevC2 = (existingSub && existingSub.choices && existingSub.choices[st]) ? existingSub.choices[st].choice2 : "";
+        const savedChoiceObj = (existingSub && existingSub.choices && existingSub.choices[st]) ? existingSub.choices[st] : {};
 
+        const maxChoicesAllowed = Math.min(5, cfg.subjects.length);
         const optionsHtml = cfg.subjects.map(sub => `<option value="${sub.code}">${sub.code} — ${sub.name}</option>`).join('');
+
+        let choiceDropdownsHtml = '';
+        for (let cNum = 1; cNum <= maxChoicesAllowed; cNum++) {
+          const ordinalLabel = CHOICE_ORDINAL_LABELS[cNum - 1] || `Choice ${cNum}`;
+          const reqNote = cNum === 1 ? ' (Required)' : ' (Optional)';
+          choiceDropdownsHtml += `
+            <div class="form-group" style="margin-bottom:0;">
+              <label>${ordinalLabel}${reqNote}:</label>
+              <select class="cgpa-choice-select" data-subject-type="${st}" data-choice-num="${cNum}" onchange="refreshStudentCgpaLiveStats()">
+                <option value="">-- Select ${ordinalLabel} --</option>
+                ${optionsHtml}
+              </select>
+            </div>
+          `;
+        }
 
         card.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <strong style="font-size:1.02rem; color:var(--navy);">${st}</strong>
-            <span class="badge-info">Method: CGPA Based (2 Choices)</span>
+            <span class="badge-info">Method: CGPA Merit (Up to ${maxChoicesAllowed} Choices)</span>
           </div>
           ${myAllottedSub ? `
             <div style="margin-top:10px; padding:12px; background:#ecfdf5; border-radius:8px; border:1px solid #6ee7b7;">
               <strong>Final Allotted Subject:</strong> <span style="color:#065f46; font-weight:700;">${myAllottedSub.code} — ${myAllottedSub.name}</span>
             </div>
           ` : ''}
-          <div class="form-row" style="margin-top:12px;">
-            <div class="form-group" style="margin-bottom:0;">
-              <label>1st Choice:</label>
-              <select class="cgpa-choice-1" data-subject-type="${st}">
-                <option value="">-- Select 1st Choice --</option>
-                ${optionsHtml}
-              </select>
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label>2nd Choice:</label>
-              <select class="cgpa-choice-2" data-subject-type="${st}">
-                <option value="">-- Select 2nd Choice --</option>
-                ${optionsHtml}
-              </select>
+          <div class="choices-grid">
+            ${choiceDropdownsHtml}
+          </div>
+
+          <div style="margin-top:18px;">
+            <label style="color:var(--navy); font-size:0.86rem;">Live Subject Demand &amp; Your CGPA Merit Standing:</label>
+            <p class="field-note" style="margin-bottom:6px;">
+              Shows total students who opted for each subject and how many applicants have a <strong>higher CGPA</strong> than yours.
+            </p>
+            <div class="table-wrapper">
+              <table class="overview-table">
+                <thead>
+                  <tr>
+                    <th>Course Code</th>
+                    <th>Subject Name</th>
+                    <th>Max Seats</th>
+                    <th>Students Selected</th>
+                    <th>Higher CGPA Count</th>
+                    <th>Live Standing</th>
+                  </tr>
+                </thead>
+                <tbody id="cgpa-stats-tbody-${slug}"></tbody>
+              </table>
             </div>
           </div>
         `;
 
         setTimeout(() => {
-          const s1 = card.querySelector('.cgpa-choice-1');
-          const s2 = card.querySelector('.cgpa-choice-2');
-          if (s1 && prevC1) s1.value = prevC1;
-          if (s2 && prevC2) s2.value = prevC2;
+          for (let cNum = 1; cNum <= maxChoicesAllowed; cNum++) {
+            const selEl = card.querySelector(`.cgpa-choice-select[data-choice-num="${cNum}"]`);
+            const savedVal = savedChoiceObj[`choice${cNum}`];
+            if (selEl && savedVal) selEl.value = savedVal;
+          }
+          refreshStudentCgpaLiveStats();
         }, 0);
       }
 
@@ -2538,11 +2736,11 @@
       cgpaBox.style.background = '#eff6ff';
       cgpaBox.style.borderColor = '#93c5fd';
       cgpaBox.innerHTML = `
-        <div class="step-header">Submit Your CGPA &amp; Preferences</div>
+        <div class="step-header">Submit Your CGPA &amp; Preferences (Up to 5 Choices)</div>
         <div class="form-row" style="align-items:flex-end;">
           <div class="form-group" style="margin-bottom:0; max-width:260px;">
             <label>Enter Your CGPA (0.00 – 10.00):</label>
-            <input type="number" id="student-cgpa-input" step="0.01" min="0" max="10" value="${savedCgpa}" placeholder="e.g. 8.65">
+            <input type="number" id="student-cgpa-input" step="0.01" min="0" max="10" value="${savedCgpa}" placeholder="e.g. 8.65" oninput="refreshStudentCgpaLiveStats()">
           </div>
           <div>
             <button class="btn btn-primary" style="padding:11px 24px;" onclick="submitStudentCgpaChoices()">Save CGPA &amp; Choices</button>
@@ -2550,6 +2748,8 @@
         </div>
       `;
       area.appendChild(cgpaBox);
+
+      setTimeout(() => refreshStudentCgpaLiveStats(), 0);
     }
   }
 
@@ -2589,35 +2789,54 @@
     });
   }
 
-  /* --- 14. SAVE STUDENT CGPA & PREFERENCES --- */
+  /* --- 14. SAVE STUDENT CGPA & UP TO 5 PREFERENCES --- */
   function submitStudentCgpaChoices() {
     const sid = selectedStudentId;
     if (!sid || !activeStudentToken) return;
 
     const cgpaVal = parseFloat(document.getElementById('student-cgpa-input').value);
-    if (isNaN(cgpaVal) || cgpaVal < 0 || cgpaVal > 10) {
-      alert("Please enter a valid CGPA between 0.00 and 10.00.");
+    if (isNaN(cgpaVal) || cgpaVal <= 0 || cgpaVal > 10) {
+      alert("Please enter a valid CGPA between 0.01 and 10.00.");
       return;
     }
 
     const choices = {};
-    const c1Selects = document.querySelectorAll('.cgpa-choice-1');
-    const c2Selects = document.querySelectorAll('.cgpa-choice-2');
+    const d = activeStudentData;
+    const subjectTypes = d.subjectTypes || Object.keys(d.subjectConfigs || {});
 
-    for (let i = 0; i < c1Selects.length; i++) {
-      const st = c1Selects[i].getAttribute('data-subject-type');
-      const v1 = c1Selects[i].value;
-      const v2 = c2Selects[i].value;
+    for (const st of subjectTypes) {
+      const cfg = d.subjectConfigs[st];
+      if (!cfg || cfg.method !== "CGPA") continue;
 
-      if (!v1 || !v2) {
-        alert(`Please select both 1st Choice and 2nd Choice for ${st}.`);
+      const selects = Array.from(document.querySelectorAll(`.cgpa-choice-select[data-subject-type="${st}"]`));
+      selects.sort((a, b) => Number(a.getAttribute('data-choice-num')) - Number(b.getAttribute('data-choice-num')));
+
+      const chosenCodes = [];
+      const seenCodes = new Set();
+      const stChoiceObj = {};
+
+      for (let i = 0; i < selects.length; i++) {
+        const val = selects[i].value;
+        if (val) {
+          if (seenCodes.has(val)) {
+            alert(`Duplicate subject "${val}" selected in ${st}. Each choice must be a different subject.`);
+            return;
+          }
+          seenCodes.add(val);
+          chosenCodes.push(val);
+        }
+      }
+
+      if (chosenCodes.length === 0) {
+        alert(`Please select at least your 1st Choice for ${st}.`);
         return;
       }
-      if (v1 === v2) {
-        alert(`1st Choice and 2nd Choice cannot be the same subject for ${st}.`);
-        return;
-      }
-      choices[st] = { choice1: v1, choice2: v2 };
+
+      // Store compacted choices cleanly (choice1, choice2, ... up to choice5)
+      chosenCodes.forEach((code, idx) => {
+        stChoiceObj[`choice${idx + 1}`] = code;
+      });
+      choices[st] = stChoiceObj;
     }
 
     db.ref(`allocations/${activeStudentToken}/cgpaSubmissions/${sid}`).set({
@@ -2625,7 +2844,7 @@
       choices: choices,
       submittedAt: Date.now()
     }).then(() => {
-      alert("Your CGPA and Subject Choices have been saved successfully!");
+      alert("Your CGPA and Subject Choices (up to 5 preferences) have been saved successfully!");
     }).catch(err => alert("Error saving choices: " + err.message));
   }
 </script>
