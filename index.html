@@ -65,7 +65,6 @@
       overflow: hidden;
     }
 
-    /* Rich Navy & Cobalt Header */
     .portal-hero {
       background: linear-gradient(120deg, var(--navy) 0%, var(--navy-mid) 60%, var(--cobalt) 100%);
       padding: 32px 32px 26px 32px;
@@ -130,7 +129,6 @@
       justify-content: center;
     }
 
-    /* High-Contrast Solid Buttons (Always Visible) */
     .button-row button, .btn {
       flex: 1;
       padding: 13px 20px;
@@ -155,47 +153,23 @@
       transform: scale(0.99);
     }
 
-    .btn-primary {
-      background-color: var(--cobalt);
-    }
-    .btn-primary:hover {
-      background-color: var(--cobalt-hover);
-    }
+    .btn-primary { background-color: var(--cobalt); }
+    .btn-primary:hover { background-color: var(--cobalt-hover); }
 
-    .btn-navy {
-      background-color: var(--navy);
-    }
-    .btn-navy:hover {
-      background-color: var(--navy-mid);
-    }
+    .btn-navy { background-color: var(--navy); }
+    .btn-navy:hover { background-color: var(--navy-mid); }
 
-    .btn-danger {
-      background-color: var(--crimson);
-    }
-    .btn-danger:hover {
-      background-color: var(--crimson-hover);
-    }
+    .btn-danger { background-color: var(--crimson); }
+    .btn-danger:hover { background-color: var(--crimson-hover); }
 
-    .btn-success {
-      background-color: var(--teal);
-    }
-    .btn-success:hover {
-      background-color: var(--teal-hover);
-    }
+    .btn-success { background-color: var(--teal); }
+    .btn-success:hover { background-color: var(--teal-hover); }
 
-    .btn-warning {
-      background-color: var(--amber);
-    }
-    .btn-warning:hover {
-      background-color: var(--amber-hover);
-    }
+    .btn-warning { background-color: var(--amber); }
+    .btn-warning:hover { background-color: var(--amber-hover); }
 
-    .btn-secondary {
-      background-color: var(--slate-btn);
-    }
-    .btn-secondary:hover {
-      background-color: var(--slate-btn-hover);
-    }
+    .btn-secondary { background-color: var(--slate-btn); }
+    .btn-secondary:hover { background-color: var(--slate-btn-hover); }
 
     .view { display: none; }
     .active { display: block; }
@@ -943,7 +917,7 @@
         </div>
       </div>
 
-      <!-- FILTERED AUDIT & CHANGE LOG PANEL (DOES NOT DUMP ALL LOGS BY DEFAULT) -->
+      <!-- FILTERED AUDIT & CHANGE LOG PANEL -->
       <div class="panel-box">
         <div class="step-header">
           <span>📜 Audit &amp; Edit History Filter</span>
@@ -1230,9 +1204,24 @@
     const list = [];
     for (let idx = 1; idx <= 5; idx++) {
       const val = choiceObj[`choice${idx}`];
-      if (val) list.push(val);
+      if (val && String(val).trim() !== "") {
+        list.push(String(val).trim());
+      }
     }
     return list;
+  }
+
+  // Canonicalize choice list + CGPA (2 decimals) so identical resubmissions always match
+  function buildNormalizedChoiceSignature(choiceList, cgpaRaw) {
+    const cleanChoices = (choiceList || []).map(c => String(c || "").trim()).filter(Boolean);
+    const choicesStr = cleanChoices.map((c, idx) => `C${idx + 1}:${c}`).join(" | ");
+    const cgpaNum = parseFloat(cgpaRaw);
+    const cgpaStr = !isNaN(cgpaNum) ? cgpaNum.toFixed(2) : "-";
+    return {
+      choicesOnly: choicesStr || "None",
+      fullSignature: choicesStr ? `${choicesStr} (CGPA: ${cgpaStr})` : "None",
+      cgpaStr: cgpaStr
+    };
   }
 
   function formatTimestamp(ts) {
@@ -1265,6 +1254,16 @@
     return `log_${ts}_${idx}_${rand}`;
   }
 
+  // Normalize stored signature strings so "CGPA: 8.6" and "CGPA: 8.60" compare identically
+  function normalizeStoredValueForCompare(rawVal) {
+    const str = String(rawVal || "").trim();
+    if (!str || str === "None") return "None";
+    return str.replace(/\(CGPA:\s*([0-9.]+)\)/i, (_, numPart) => {
+      const n = parseFloat(numPart);
+      return !isNaN(n) ? `(CGPA: ${n.toFixed(2)})` : `(CGPA: ${numPart})`;
+    });
+  }
+
   // Build chronological audit entries with normalized classification:
   // - Initial Submission (attemptNumber = 1, changedIndex = 0)
   // - Unchanged Resubmission (isUnchanged = true, changedIndex = 0)
@@ -1288,7 +1287,7 @@
         Object.entries(subData.choices).forEach(([st, chObj]) => {
           const cList = getStudentChoiceList(chObj);
           if (cList.length === 0) return;
-          const summary = cList.map((c, idx) => `C${idx + 1}:${c}`).join(" | ");
+          const sig = buildNormalizedChoiceSignature(cList, subData.cgpa);
 
           if (firstTs && !loggedKeys.has(`${sid}__${st}__${firstTs}`)) {
             combined.push({
@@ -1299,8 +1298,8 @@
               subjectType: st,
               actionType: "Initial Submission",
               previousValue: "None",
-              newValue: `${summary} (CGPA: ${subData.cgpa ?? '-'})`,
-              cgpa: subData.cgpa ?? "-",
+              newValue: sig.fullSignature,
+              cgpa: sig.cgpaStr,
               timestamp: firstTs,
               deviceInfo: "Recorded Submission"
             });
@@ -1312,10 +1311,10 @@
               name: sInfo.name || "-",
               className: sInfo.className || "-",
               subjectType: st,
-              actionType: "First Changed Resubmission",
-              previousValue: "Initial Submission",
-              newValue: `${summary} (CGPA: ${subData.cgpa ?? '-'})`,
-              cgpa: subData.cgpa ?? "-",
+              actionType: "Resubmission",
+              previousValue: sig.fullSignature,
+              newValue: sig.fullSignature,
+              cgpa: sig.cgpaStr,
               timestamp: updatedTs,
               deviceInfo: "Recorded Update"
             });
@@ -1356,29 +1355,40 @@
     // Normalize counters per (sid + subjectType) across all historical and new entries
     const attemptCounters = {};
     const changedCounters = {};
+    const lastKnownValueByPair = {};
 
     combined.forEach(entry => {
       const act = (entry.actionType || "").toLowerCase();
+      const key = `${entry.sid}__${entry.subjectType}`;
+
       if (act.includes("reset")) {
         entry.attemptNumber = 0;
         entry.changedIndex = 0;
         entry.isUnchanged = false;
         entry.isInitial = false;
+        delete attemptCounters[key];
+        delete changedCounters[key];
+        delete lastKnownValueByPair[key];
         return;
       }
 
-      const key = `${entry.sid}__${entry.subjectType}`;
       attemptCounters[key] = (attemptCounters[key] || 0) + 1;
       entry.attemptNumber = attemptCounters[key];
+
+      const normNew = normalizeStoredValueForCompare(entry.newValue);
+      const normPrev = (entry.previousValue && entry.previousValue !== "None")
+        ? normalizeStoredValueForCompare(entry.previousValue)
+        : (lastKnownValueByPair[key] || "None");
 
       if (entry.attemptNumber === 1) {
         entry.isInitial = true;
         entry.isUnchanged = false;
         entry.changedIndex = 0;
+        entry.actionType = "Initial Submission";
       } else {
         entry.isInitial = false;
-        const isSameVal = (entry.previousValue && entry.newValue && entry.previousValue === entry.newValue);
-        if (act.includes("unchanged") || act.includes("remained same") || isSameVal) {
+        const isExactSame = (normPrev !== "None" && normNew === normPrev);
+        if (isExactSame) {
           entry.isUnchanged = true;
           entry.changedIndex = 0;
           entry.actionType = "Unchanged Resubmission";
@@ -1389,6 +1399,8 @@
           entry.actionType = `${getOrdinalWord(entry.changedIndex)} Changed Resubmission`;
         }
       }
+
+      lastKnownValueByPair[key] = normNew;
     });
 
     return combined;
@@ -2351,13 +2363,11 @@
     const allLogs = getCombinedAuditLogEntries(activeManagerData);
 
     const filtered = allLogs.filter(entry => {
-      // 1. Name / KTU ID filter
       if (nameQuery) {
         const hay = `${entry.name || ""} ${entry.ktuId || ""} ${entry.className || ""}`.toLowerCase();
         if (!hay.includes(nameQuery)) return false;
       }
 
-      // 2. Submission / Resubmission classification filter
       const act = (entry.actionType || "").toLowerCase();
       const changedIdx = entry.changedIndex || 0;
 
@@ -2416,7 +2426,7 @@
 
     tbody.innerHTML = entries.map((entry, idx) => {
       const act = (entry.actionType || "").toLowerCase();
-      const isChanged = (entry.changedIndex || 0) >= 1 || act.includes("changed");
+      const isChanged = (entry.changedIndex || 0) >= 1 || (act.includes("changed") && !act.includes("unchanged"));
       const isInitial = entry.isInitial || act.includes("initial");
       const badgeClass = isChanged ? "badge-warning-soft" : (isInitial ? "badge-active" : "badge-info");
 
@@ -3773,7 +3783,7 @@
 
         let actionType = "Initial Submission";
         if (prevCode) {
-          if (prevCode === targetCode) {
+          if (String(prevCode).trim() === String(targetCode).trim()) {
             actionType = "Unchanged Resubmission";
           } else {
             const changedNum = priorChangedCount + 1;
@@ -3799,7 +3809,7 @@
     });
   }
 
-  /* --- 14. SAVE & SUBMIT STUDENT CGPA & UP TO 5 PREFERENCES (WITH UNCHANGED / FIRST / SECOND CHANGED LOGGING) --- */
+  /* --- 14. SAVE & SUBMIT STUDENT CGPA & UP TO 5 PREFERENCES (EXACT UNCHANGED VS CHANGED COMPARISON) --- */
   function submitStudentCgpaChoices() {
     const sid = selectedStudentId;
     if (!sid || !activeStudentToken) return;
@@ -3873,15 +3883,11 @@
 
     Object.entries(choices).forEach(([st, newChoiceObj], stIdx) => {
       const newList = getStudentChoiceList(newChoiceObj);
-      const newSummary = newList.map((c, idx) => `C${idx + 1}:${c}`).join(" | ");
+      const newSig = buildNormalizedChoiceSignature(newList, cgpaVal);
 
       const prevChoiceObj = (existingSub && existingSub.choices && existingSub.choices[st]) ? existingSub.choices[st] : null;
       const prevList = getStudentChoiceList(prevChoiceObj);
-      const prevSummary = prevList.length > 0 ? prevList.map((c, idx) => `C${idx + 1}:${c}`).join(" | ") : "None";
-
-      const prevCgpaNum = (existingSub && existingSub.cgpa !== undefined) ? Number(existingSub.cgpa) : null;
-      const isSameChoices = prevSummary === newSummary;
-      const isSameCgpa = prevCgpaNum === cgpaVal;
+      const prevSig = buildNormalizedChoiceSignature(prevList, existingSub ? existingSub.cgpa : null);
 
       const priorLogsForSt = Object.values(d.activityLogs || {})
         .filter(x => x.sid === sid && x.subjectType === st && !(x.actionType || "").toLowerCase().includes("reset"));
@@ -3893,7 +3899,7 @@
 
       let actionType = "Initial Submission";
       if (existingSub && prevList.length > 0) {
-        if (isSameChoices && isSameCgpa) {
+        if (prevSig.fullSignature === newSig.fullSignature) {
           actionType = "Unchanged Resubmission";
         } else {
           const changedNum = priorChangedCount + 1;
@@ -3909,8 +3915,8 @@
         className: sInfo ? sInfo.className : "-",
         subjectType: st,
         actionType: actionType,
-        previousValue: prevList.length > 0 ? `${prevSummary} (CGPA: ${prevCgpaNum ?? '-'})` : "None",
-        newValue: `${newSummary} (CGPA: ${cgpaVal})`,
+        previousValue: prevSig.fullSignature,
+        newValue: newSig.fullSignature,
         cgpa: cgpaVal,
         timestamp: nowTs + stIdx,
         deviceInfo: deviceLabel
