@@ -370,7 +370,7 @@
 
     .audit-filter-bar {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 14px;
       background: #ffffff;
       border: 1px solid var(--border);
@@ -950,7 +950,7 @@
           <span id="audit-match-badge" class="badge-info">Select a filter to inspect</span>
         </div>
         <p class="field-note" style="margin-bottom:8px;">
-          Search by student name / KTU ID, previous selection, or filter by edit stage (1st edit, 2nd edit, unchanged resubmission, new submission).
+          Search by student name / KTU ID or filter by Initial Submission, Unchanged Resubmission, First Changed Resubmission, Second Changed Resubmission, etc.
         </p>
         <div class="audit-filter-bar">
           <div class="form-group" style="margin-bottom:0;">
@@ -958,18 +958,15 @@
             <input type="text" id="audit-filter-name" placeholder="Type student name or KTU ID..." oninput="renderAuditLogTable()">
           </div>
           <div class="form-group" style="margin-bottom:0;">
-            <label for="audit-filter-prev">Filter by Previous Selection:</label>
-            <input type="text" id="audit-filter-prev" placeholder="e.g. Course code, C1:..., or None" oninput="renderAuditLogTable()">
-          </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label for="audit-filter-stage">Filter by Edit / Submission Stage:</label>
+            <label for="audit-filter-stage">Filter by Submission / Resubmission Type:</label>
             <select id="audit-filter-stage" onchange="renderAuditLogTable()">
               <option value="NONE">-- Select Filter to Display Logs --</option>
-              <option value="FIRST_EDIT">First Edit / Initial Submission</option>
-              <option value="SECOND_EDIT">Second Edit (2nd Attempt)</option>
-              <option value="THIRD_PLUS_EDIT">3rd+ Edits (After 2nd Edit)</option>
-              <option value="UNCHANGED">Unchanged Resubmissions Only</option>
-              <option value="NEW_SUBMISSION">New / First-Time Submissions</option>
+              <option value="INITIAL_SUBMISSION">Initial Submission (First Save)</option>
+              <option value="UNCHANGED_RESUBMISSION">Unchanged Resubmission</option>
+              <option value="FIRST_CHANGED">First Changed Resubmission</option>
+              <option value="SECOND_CHANGED">Second Changed Resubmission</option>
+              <option value="THIRD_PLUS_CHANGED">Third+ Changed Resubmission</option>
+              <option value="ALL_CHANGED">All Changed Resubmissions</option>
               <option value="STAFF_RESET">Staff Resets</option>
               <option value="ALL">Show All Events</option>
             </select>
@@ -989,7 +986,7 @@
                 <th>KTU ID</th>
                 <th>Student Name</th>
                 <th>Category</th>
-                <th>Edit Stage / Status</th>
+                <th>Submission / Resubmission Status</th>
                 <th>Previous Selection</th>
                 <th>New Selection</th>
                 <th>Device / Source</th>
@@ -1156,6 +1153,26 @@
     "5th Choice"
   ];
 
+  const WORD_ORDINALS = [
+    "First",
+    "Second",
+    "Third",
+    "Fourth",
+    "Fifth",
+    "Sixth",
+    "Seventh",
+    "Eighth",
+    "Ninth",
+    "Tenth"
+  ];
+
+  function getOrdinalWord(num) {
+    if (num >= 1 && num <= WORD_ORDINALS.length) {
+      return WORD_ORDINALS[num - 1];
+    }
+    return `${num}th`;
+  }
+
   let currentStaffRole = "FACULTY";
   let editingTokenCode = null;
   let editingExistingTokenData = null;
@@ -1248,7 +1265,10 @@
     return `log_${ts}_${idx}_${rand}`;
   }
 
-  // Build chronological audit entries with normalized attemptNumber (1 = First Edit, 2 = Second Edit, etc.)
+  // Build chronological audit entries with normalized classification:
+  // - Initial Submission (attemptNumber = 1, changedIndex = 0)
+  // - Unchanged Resubmission (isUnchanged = true, changedIndex = 0)
+  // - First Changed Resubmission (changedIndex = 1), Second Changed Resubmission (changedIndex = 2), etc.
   function getCombinedAuditLogEntries(d) {
     const logsObj = d.activityLogs || {};
     const combined = Object.values(logsObj).map(item => ({ ...item }));
@@ -1277,7 +1297,7 @@
               name: sInfo.name || "-",
               className: sInfo.className || "-",
               subjectType: st,
-              actionType: "First Edit / Initial Submission",
+              actionType: "Initial Submission",
               previousValue: "None",
               newValue: `${summary} (CGPA: ${subData.cgpa ?? '-'})`,
               cgpa: subData.cgpa ?? "-",
@@ -1292,7 +1312,7 @@
               name: sInfo.name || "-",
               className: sInfo.className || "-",
               subjectType: st,
-              actionType: "Edit #2 — Updated Submission",
+              actionType: "First Changed Resubmission",
               previousValue: "Initial Submission",
               newValue: `${summary} (CGPA: ${subData.cgpa ?? '-'})`,
               cgpa: subData.cgpa ?? "-",
@@ -1320,7 +1340,7 @@
             name: sInfo.name || "-",
             className: sInfo.className || "-",
             subjectType: st,
-            actionType: "First Edit / Initial Selection (FCFS)",
+            actionType: "Initial Submission (FCFS)",
             previousValue: "None",
             newValue: code,
             cgpa: "-",
@@ -1333,17 +1353,42 @@
 
     combined.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
 
-    // Tag each non-reset event per (sid + subjectType) with sequential attemptNumber (1 = First Edit, 2 = Second Edit, ...)
+    // Normalize counters per (sid + subjectType) across all historical and new entries
     const attemptCounters = {};
+    const changedCounters = {};
+
     combined.forEach(entry => {
       const act = (entry.actionType || "").toLowerCase();
       if (act.includes("reset")) {
         entry.attemptNumber = 0;
+        entry.changedIndex = 0;
+        entry.isUnchanged = false;
+        entry.isInitial = false;
         return;
       }
+
       const key = `${entry.sid}__${entry.subjectType}`;
       attemptCounters[key] = (attemptCounters[key] || 0) + 1;
       entry.attemptNumber = attemptCounters[key];
+
+      if (entry.attemptNumber === 1) {
+        entry.isInitial = true;
+        entry.isUnchanged = false;
+        entry.changedIndex = 0;
+      } else {
+        entry.isInitial = false;
+        const isSameVal = (entry.previousValue && entry.newValue && entry.previousValue === entry.newValue);
+        if (act.includes("unchanged") || act.includes("remained same") || isSameVal) {
+          entry.isUnchanged = true;
+          entry.changedIndex = 0;
+          entry.actionType = "Unchanged Resubmission";
+        } else {
+          entry.isUnchanged = false;
+          changedCounters[key] = (changedCounters[key] || 0) + 1;
+          entry.changedIndex = changedCounters[key];
+          entry.actionType = `${getOrdinalWord(entry.changedIndex)} Changed Resubmission`;
+        }
+      }
     });
 
     return combined;
@@ -2287,23 +2332,19 @@
       tbody.appendChild(tr);
     });
 
-    // Update filtered audit log display (stays hidden until a filter is selected)
     renderAuditLogTable();
   }
 
-  /* --- FILTERED AUDIT LOG LOGIC (NO UNFILTERED WALL OF LOGS BY DEFAULT) --- */
+  /* --- FILTERED AUDIT LOG LOGIC (INITIAL, UNCHANGED, FIRST/SECOND/THIRD+ CHANGED RESUBMISSION) --- */
   function getFilteredAuditEntries() {
     if (!activeManagerData) return { active: false, entries: [] };
     const nameInput = document.getElementById('audit-filter-name');
-    const prevInput = document.getElementById('audit-filter-prev');
     const stageSelect = document.getElementById('audit-filter-stage');
 
     const nameQuery = (nameInput ? nameInput.value : "").trim().toLowerCase();
-    const prevQuery = (prevInput ? prevInput.value : "").trim().toLowerCase();
     const stageVal = stageSelect ? stageSelect.value : "NONE";
 
-    // Do not dump everything when no filter is active
-    if (!nameQuery && !prevQuery && stageVal === "NONE") {
+    if (!nameQuery && stageVal === "NONE") {
       return { active: false, entries: [] };
     }
 
@@ -2316,26 +2357,22 @@
         if (!hay.includes(nameQuery)) return false;
       }
 
-      // 2. Previous selection filter
-      if (prevQuery) {
-        const prevHay = `${entry.previousValue || "None"}`.toLowerCase();
-        if (!prevHay.includes(prevQuery)) return false;
-      }
-
-      // 3. Stage / Type filter
+      // 2. Submission / Resubmission classification filter
       const act = (entry.actionType || "").toLowerCase();
-      const attempt = entry.attemptNumber || 0;
+      const changedIdx = entry.changedIndex || 0;
 
-      if (stageVal === "FIRST_EDIT") {
-        if (attempt !== 1 && !act.includes("first edit") && !act.includes("initial")) return false;
-      } else if (stageVal === "SECOND_EDIT") {
-        if (attempt !== 2 && !act.includes("edit #2")) return false;
-      } else if (stageVal === "THIRD_PLUS_EDIT") {
-        if (attempt < 3) return false;
-      } else if (stageVal === "UNCHANGED") {
-        if (!act.includes("remained same") && !act.includes("unchanged")) return false;
-      } else if (stageVal === "NEW_SUBMISSION") {
-        if (attempt !== 1 && !act.includes("initial") && !act.includes("first edit")) return false;
+      if (stageVal === "INITIAL_SUBMISSION") {
+        if (!entry.isInitial && !act.includes("initial")) return false;
+      } else if (stageVal === "UNCHANGED_RESUBMISSION") {
+        if (!entry.isUnchanged && !act.includes("unchanged")) return false;
+      } else if (stageVal === "FIRST_CHANGED") {
+        if (changedIdx !== 1 && !act.includes("first changed")) return false;
+      } else if (stageVal === "SECOND_CHANGED") {
+        if (changedIdx !== 2 && !act.includes("second changed")) return false;
+      } else if (stageVal === "THIRD_PLUS_CHANGED") {
+        if (changedIdx < 3) return false;
+      } else if (stageVal === "ALL_CHANGED") {
+        if (changedIdx < 1 && !act.includes("changed")) return false;
       } else if (stageVal === "STAFF_RESET") {
         if (!act.includes("reset")) return false;
       }
@@ -2348,10 +2385,8 @@
 
   function resetAuditFilters() {
     const nameInput = document.getElementById('audit-filter-name');
-    const prevInput = document.getElementById('audit-filter-prev');
     const stageSelect = document.getElementById('audit-filter-stage');
     if (nameInput) nameInput.value = "";
-    if (prevInput) prevInput.value = "";
     if (stageSelect) stageSelect.value = "NONE";
     renderAuditLogTable();
   }
@@ -2381,9 +2416,9 @@
 
     tbody.innerHTML = entries.map((entry, idx) => {
       const act = (entry.actionType || "").toLowerCase();
-      const isModified = act.includes("changed") || act.includes("modified") || act.includes("updated");
-      const isInitial = entry.attemptNumber === 1 || act.includes("initial") || act.includes("first edit");
-      const badgeClass = isModified ? "badge-warning-soft" : (isInitial ? "badge-active" : "badge-info");
+      const isChanged = (entry.changedIndex || 0) >= 1 || act.includes("changed");
+      const isInitial = entry.isInitial || act.includes("initial");
+      const badgeClass = isChanged ? "badge-warning-soft" : (isInitial ? "badge-active" : "badge-info");
 
       return `
         <tr>
@@ -3063,27 +3098,30 @@
     const d = activeManagerData;
     const { active, entries } = getFilteredAuditEntries();
     const logList = active ? entries : getCombinedAuditLogEntries(d);
-    const filterLabel = active ? "Filtered Subset" : "All Events (Complete Trail)";
+    const filterLabel = active
+      ? (document.getElementById('audit-filter-stage').selectedOptions[0].text +
+         (document.getElementById('audit-filter-name').value.trim() ? ` | Search: "${document.getElementById('audit-filter-name').value.trim()}"` : ""))
+      : "All Recorded Events (Unfiltered)";
 
     const rows = [
-      ["STUDENT OPTION SELECTION & CHANGE AUDIT LOG (FIRST EDIT TO LAST EDIT)"],
+      ["STUDENT OPTION SELECTION & CHANGE AUDIT LOG"],
       ["Token:", activeManagerToken],
       ["Department:", d.department],
       ["Allotment Semester:", d.semester],
-      ["Export Scope:", filterLabel],
-      ["Total Logged Events:", logList.length],
+      ["Applied Filter:", filterLabel],
+      ["Exported Records:", logList.length],
       ["Exported On:", new Date().toLocaleString()],
       [],
-      ["Log #", "Attempt #", "Timestamp", "Class", "KTU ID", "Student Name", "Subject Category", "Status / Edit Stage", "Previous Selection", "New Selection", "CGPA Entered", "Device / Browser Info"]
+      ["Log #", "Attempt #", "Timestamp", "Class", "KTU ID", "Student Name", "Subject Category", "Submission / Resubmission Status", "Previous Selection", "New Selection", "CGPA Entered", "Device / Browser Info"]
     ];
 
     if (logList.length === 0) {
-      rows.push(["-", "-", "-", "-", "-", "No selection or change events recorded yet.", "-", "-", "-", "-", "-", "-"]);
+      rows.push(["-", "-", "-", "-", "-", "No matching selection or change events recorded.", "-", "-", "-", "-", "-", "-"]);
     } else {
       logList.forEach((entry, idx) => {
         rows.push([
           idx + 1,
-          entry.attemptNumber > 0 ? `Edit #${entry.attemptNumber}` : "Reset",
+          entry.attemptNumber > 0 ? `Attempt #${entry.attemptNumber}` : "Reset",
           formatTimestamp(entry.timestamp) || "-",
           entry.className || "-",
           entry.ktuId || "-",
@@ -3727,13 +3765,21 @@
         const sInfo = activeStudentData.students ? activeStudentData.students[sid] : null;
         const priorLogsForPair = Object.values(activeStudentData.activityLogs || {})
           .filter(x => x.sid === sid && x.subjectType === subjectType && !(x.actionType || "").toLowerCase().includes("reset"));
-        const editNum = priorLogsForPair.length + 1;
 
-        const actionType = !prevCode
-          ? "First Edit / Initial Selection (FCFS)"
-          : (prevCode === targetCode
-            ? `Edit #${editNum} — Resubmitted (Remained Same)`
-            : `Edit #${editNum} — Changed Choice (FCFS)`);
+        const priorChangedCount = priorLogsForPair.filter(x => {
+          const a = (x.actionType || "").toLowerCase();
+          return a.includes("changed") && !a.includes("unchanged");
+        }).length;
+
+        let actionType = "Initial Submission";
+        if (prevCode) {
+          if (prevCode === targetCode) {
+            actionType = "Unchanged Resubmission";
+          } else {
+            const changedNum = priorChangedCount + 1;
+            actionType = `${getOrdinalWord(changedNum)} Changed Resubmission`;
+          }
+        }
 
         const logKey = makeUniqueLogKey(nowTs, 0);
         db.ref(`allocations/${activeStudentToken}/activityLogs/${logKey}`).set({
@@ -3753,7 +3799,7 @@
     });
   }
 
-  /* --- 14. SAVE & SUBMIT STUDENT CGPA & UP TO 5 PREFERENCES (WITH COMPLETE FIRST-TO-LAST AUDIT LOGGING) --- */
+  /* --- 14. SAVE & SUBMIT STUDENT CGPA & UP TO 5 PREFERENCES (WITH UNCHANGED / FIRST / SECOND CHANGED LOGGING) --- */
   function submitStudentCgpaChoices() {
     const sid = selectedStudentId;
     if (!sid || !activeStudentToken) return;
@@ -3839,14 +3885,20 @@
 
       const priorLogsForSt = Object.values(d.activityLogs || {})
         .filter(x => x.sid === sid && x.subjectType === st && !(x.actionType || "").toLowerCase().includes("reset"));
-      const editNum = priorLogsForSt.length + 1;
 
-      let actionType = "First Edit / Initial Selection";
+      const priorChangedCount = priorLogsForSt.filter(x => {
+        const a = (x.actionType || "").toLowerCase();
+        return a.includes("changed") && !a.includes("unchanged");
+      }).length;
+
+      let actionType = "Initial Submission";
       if (existingSub && prevList.length > 0) {
-        const effectiveEditNum = Math.max(2, editNum);
-        actionType = (isSameChoices && isSameCgpa)
-          ? `Edit #${effectiveEditNum} — Resubmitted (Remained Same)`
-          : `Edit #${effectiveEditNum} — Changed Choices/CGPA`;
+        if (isSameChoices && isSameCgpa) {
+          actionType = "Unchanged Resubmission";
+        } else {
+          const changedNum = priorChangedCount + 1;
+          actionType = `${getOrdinalWord(changedNum)} Changed Resubmission`;
+        }
       }
 
       const logKey = makeUniqueLogKey(nowTs, stIdx);
