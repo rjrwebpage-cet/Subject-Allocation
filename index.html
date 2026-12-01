@@ -370,7 +370,7 @@
 
     .audit-filter-bar {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 14px;
       background: #ffffff;
       border: 1px solid var(--border);
@@ -950,12 +950,16 @@
           <span id="audit-match-badge" class="badge-info">Select a filter to inspect</span>
         </div>
         <p class="field-note" style="margin-bottom:8px;">
-          Search by student name / KTU ID or filter by edit stage (1st edit, 2nd edit, changed, unchanged resubmission, new submission).
+          Search by student name / KTU ID, previous selection, or filter by edit stage (1st edit, 2nd edit, unchanged resubmission, new submission).
         </p>
         <div class="audit-filter-bar">
           <div class="form-group" style="margin-bottom:0;">
             <label for="audit-filter-name">Filter by Student Name or KTU ID:</label>
             <input type="text" id="audit-filter-name" placeholder="Type student name or KTU ID..." oninput="renderAuditLogTable()">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="audit-filter-prev">Filter by Previous Selection:</label>
+            <input type="text" id="audit-filter-prev" placeholder="e.g. Course code, C1:..., or None" oninput="renderAuditLogTable()">
           </div>
           <div class="form-group" style="margin-bottom:0;">
             <label for="audit-filter-stage">Filter by Edit / Submission Stage:</label>
@@ -964,7 +968,6 @@
               <option value="FIRST_EDIT">First Edit / Initial Submission</option>
               <option value="SECOND_EDIT">Second Edit (2nd Attempt)</option>
               <option value="THIRD_PLUS_EDIT">3rd+ Edits (After 2nd Edit)</option>
-              <option value="CHANGED">Changed / Modified Selections Only</option>
               <option value="UNCHANGED">Unchanged Resubmissions Only</option>
               <option value="NEW_SUBMISSION">New / First-Time Submissions</option>
               <option value="STAFF_RESET">Staff Resets</option>
@@ -2292,13 +2295,15 @@
   function getFilteredAuditEntries() {
     if (!activeManagerData) return { active: false, entries: [] };
     const nameInput = document.getElementById('audit-filter-name');
+    const prevInput = document.getElementById('audit-filter-prev');
     const stageSelect = document.getElementById('audit-filter-stage');
 
     const nameQuery = (nameInput ? nameInput.value : "").trim().toLowerCase();
+    const prevQuery = (prevInput ? prevInput.value : "").trim().toLowerCase();
     const stageVal = stageSelect ? stageSelect.value : "NONE";
 
     // Do not dump everything when no filter is active
-    if (!nameQuery && stageVal === "NONE") {
+    if (!nameQuery && !prevQuery && stageVal === "NONE") {
       return { active: false, entries: [] };
     }
 
@@ -2311,7 +2316,13 @@
         if (!hay.includes(nameQuery)) return false;
       }
 
-      // 2. Stage / Type filter
+      // 2. Previous selection filter
+      if (prevQuery) {
+        const prevHay = `${entry.previousValue || "None"}`.toLowerCase();
+        if (!prevHay.includes(prevQuery)) return false;
+      }
+
+      // 3. Stage / Type filter
       const act = (entry.actionType || "").toLowerCase();
       const attempt = entry.attemptNumber || 0;
 
@@ -2321,8 +2332,6 @@
         if (attempt !== 2 && !act.includes("edit #2")) return false;
       } else if (stageVal === "THIRD_PLUS_EDIT") {
         if (attempt < 3) return false;
-      } else if (stageVal === "CHANGED") {
-        if (!act.includes("changed") && !act.includes("modified") && !act.includes("updated")) return false;
       } else if (stageVal === "UNCHANGED") {
         if (!act.includes("remained same") && !act.includes("unchanged")) return false;
       } else if (stageVal === "NEW_SUBMISSION") {
@@ -2339,8 +2348,10 @@
 
   function resetAuditFilters() {
     const nameInput = document.getElementById('audit-filter-name');
+    const prevInput = document.getElementById('audit-filter-prev');
     const stageSelect = document.getElementById('audit-filter-stage');
     if (nameInput) nameInput.value = "";
+    if (prevInput) prevInput.value = "";
     if (stageSelect) stageSelect.value = "NONE";
     renderAuditLogTable();
   }
@@ -3050,13 +3061,16 @@
   function downloadChangeAuditLogExcel() {
     if (!activeManagerData) return;
     const d = activeManagerData;
-    const logList = getCombinedAuditLogEntries(d);
+    const { active, entries } = getFilteredAuditEntries();
+    const logList = active ? entries : getCombinedAuditLogEntries(d);
+    const filterLabel = active ? "Filtered Subset" : "All Events (Complete Trail)";
 
     const rows = [
       ["STUDENT OPTION SELECTION & CHANGE AUDIT LOG (FIRST EDIT TO LAST EDIT)"],
       ["Token:", activeManagerToken],
       ["Department:", d.department],
       ["Allotment Semester:", d.semester],
+      ["Export Scope:", filterLabel],
       ["Total Logged Events:", logList.length],
       ["Exported On:", new Date().toLocaleString()],
       [],
