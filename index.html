@@ -395,7 +395,7 @@
       box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
 
-    .cgpa-inline-input {
+    .cgpa-inline-input, .max-seat-inline-input {
       width: 78px !important;
       padding: 6px 8px !important;
       font-size: 13px !important;
@@ -684,7 +684,7 @@
 
         <div class="dashboard-card">
           <h3>3) Run / Manage Allocation</h3>
-          <p>Edit CGPAs, reset student options, run CGPA/random allocation &amp; export Excel.</p>
+          <p>Revise max seats, recalculate allotment, download choices &amp; audit logs.</p>
           <button class="btn btn-success" style="width:100%;" onclick="promptAndOpenAllocationManager()">Manage Allocation</button>
         </div>
 
@@ -749,7 +749,7 @@
 
         <div class="dashboard-card">
           <h3>3) Run / Manage Allocation</h3>
-          <p>Edit CGPAs, reset student options, run CGPA/random allocation &amp; export Excel.</p>
+          <p>Revise max seats, recalculate allotment, download choices &amp; audit logs.</p>
           <button class="btn btn-success" style="width:100%;" onclick="promptAndOpenAllocationManager()">Manage Allocation</button>
         </div>
 
@@ -931,9 +931,11 @@
         </div>
       </div>
 
-      <div style="text-align: center; display: flex; gap: 14px; justify-content: center; margin-top: 22px; flex-wrap: wrap;">
-        <button class="btn btn-success" style="padding: 12px 24px;" onclick="downloadFinalAllocationExcel()">Download Complete Allocation Excel</button>
-        <button class="btn btn-secondary" style="padding: 12px 24px;" onclick="exitStaffSubView()">Back to Control Panel</button>
+      <div style="text-align: center; display: flex; gap: 12px; justify-content: center; margin-top: 22px; flex-wrap: wrap;">
+        <button class="btn btn-success" style="flex:unset; padding: 12px 20px;" onclick="downloadFinalAllocationExcel()">📊 Download Complete Allocation Excel</button>
+        <button class="btn btn-primary" style="flex:unset; padding: 12px 20px;" onclick="downloadStudentChoicesExcel()">📋 Download Student Choices Excel</button>
+        <button class="btn btn-warning" style="flex:unset; padding: 12px 20px;" onclick="downloadChangeAuditLogExcel()">📜 Download Audit &amp; Change Log Excel</button>
+        <button class="btn btn-secondary" style="flex:unset; padding: 12px 20px;" onclick="exitStaffSubView()">Back to Control Panel</button>
       </div>
     </div>
 
@@ -1148,10 +1150,20 @@
     }
   }
 
-  // Helper to get default CGPA up-to semester when semester changes
   function getDefaultCgpaUptoSem(allotSem) {
     const map = { S3: "S2", S4: "S3", S5: "S4", S6: "S5", S7: "S6", S8: "S7" };
     return map[allotSem] || "S5";
+  }
+
+  function getClientDeviceLabel() {
+    try {
+      const ua = navigator.userAgent || "";
+      const plat = navigator.platform || "";
+      const shortUa = ua.length > 90 ? ua.slice(0, 90) + "..." : ua;
+      return `${plat} | ${shortUa}`;
+    } catch (e) {
+      return "Unknown Browser";
+    }
   }
 
   /* --- 1. LOGIN HANDLERS --- */
@@ -1806,6 +1818,7 @@
     const prevAuto = isModifying ? (editingExistingTokenData.autoAssigned || {}) : {};
     const prevCgpa = isModifying ? (editingExistingTokenData.cgpaSubmissions || {}) : {};
     const prevFirstTimes = isModifying ? (editingExistingTokenData.firstSelectionTimes || {}) : {};
+    const prevLogs = isModifying ? (editingExistingTokenData.activityLogs || {}) : {};
 
     const subjectConfigs = {};
     const allocationsData = {};
@@ -1876,6 +1889,7 @@
       autoAssigned: autoAssignedData,
       cgpaSubmissions: retainedCgpa,
       firstSelectionTimes: retainedFirstTimes,
+      activityLogs: prevLogs,
       disabled: isModifying ? Boolean(editingExistingTokenData.disabled) : false,
       createdAt: isModifying ? (editingExistingTokenData.createdAt || Date.now()) : Date.now(),
       updatedAt: Date.now()
@@ -1939,6 +1953,7 @@
       const cfg = d.subjectConfigs[st];
       if (!cfg) return;
 
+      const slug = slugify(st);
       const currentAllot = (d.allocations && d.allocations[st]) ? d.allocations[st] : {};
       const autoFlags = (d.autoAssigned && d.autoAssigned[st]) ? d.autoAssigned[st] : {};
       const autoCount = Object.keys(autoFlags).filter(sid => currentAllot[sid]).length;
@@ -1952,14 +1967,21 @@
       const unallottedCount = studentEntries.filter(([sid]) => !currentAllot[sid]).length;
       const cgpaAppliedCount = Object.values(d.cgpaSubmissions || {}).filter(sub => sub.choices && sub.choices[st]).length;
 
-      let summaryRows = cfg.subjects.map(sub => {
+      let summaryRows = cfg.subjects.map((sub, subIdx) => {
         const filled = countByCode[sub.code] || 0;
         const isFull = filled >= sub.maxStudents;
         return `
           <tr>
             <td><strong>${sub.code}</strong></td>
             <td>${sub.name}</td>
-            <td>${filled} / ${sub.maxStudents}</td>
+            <td>
+              <input type="number" min="1" max="500"
+                class="max-seat-inline-input revise-max-seat-input-${slug}"
+                data-sub-index="${subIdx}"
+                data-sub-code="${sub.code}"
+                value="${sub.maxStudents}">
+            </td>
+            <td><strong>${filled} / ${sub.maxStudents}</strong></td>
             <td><span class="${isFull ? 'badge-disabled' : 'badge-active'}">${isFull ? 'Full / Frozen' : 'Open'}</span></td>
           </tr>
         `;
@@ -1969,6 +1991,7 @@
       if (cfg.method === "CGPA") {
         actionBtns += `<button class="btn btn-primary" style="flex:unset; padding:9px 15px; font-size:13px;" onclick="runCgpaAllocation('${st}')">Run CGPA Merit Allocation (${cgpaAppliedCount} applied)</button>`;
       }
+      actionBtns += `<button class="btn btn-success" style="flex:unset; padding:9px 15px; font-size:13px;" onclick="reviseMaxSeatsAndRecalculate('${st}')">🔄 Revise Max Seats &amp; Recalculate</button>`;
       actionBtns += `<button class="btn btn-warning" style="flex:unset; padding:9px 15px; font-size:13px;" onclick="runRandomFillUnallotted('${st}')">Random Allot Remaining (${unallottedCount} unallotted)</button>`;
       if (autoCount > 0) {
         actionBtns += `<button class="btn btn-danger" style="flex:unset; padding:9px 15px; font-size:13px;" onclick="undoRandomFillUnallotted('${st}')">Undo Random Allocation (${autoCount})</button>`;
@@ -1982,10 +2005,11 @@
           <strong style="font-size:1.02rem; color:var(--navy);">${st}</strong>
           <span class="badge-info">Method: ${cfg.method === 'FCFS' ? 'First Come - First Served' : (cfg.method === 'CGPA' ? 'CGPA (Up to 5 Choices)' : cfg.method)}</span>
         </div>
+        <p class="field-note" style="margin-top:4px;">Edit any subject's <strong>Max Seats</strong> below and click <strong>Revise Max Seats &amp; Recalculate</strong> to update limits and recalculate allotments.</p>
         <div class="table-wrapper">
           <table class="overview-table">
             <thead>
-              <tr><th>Course Code</th><th>Subject Name</th><th>Allotted / Max</th><th>Status</th></tr>
+              <tr><th>Course Code</th><th>Subject Name</th><th>Revise Max Seats</th><th>Allotted / Max</th><th>Status</th></tr>
             </thead>
             <tbody>${summaryRows}</tbody>
           </table>
@@ -2077,6 +2101,179 @@
     });
   }
 
+  /* --- REVISE MAX CLASS STRENGTH & RECALCULATE ALLOTMENT --- */
+  function reviseMaxSeatsAndRecalculate(subjectType) {
+    const d = activeManagerData;
+    const cfg = d.subjectConfigs[subjectType];
+    if (!cfg) return;
+
+    const slug = slugify(subjectType);
+    const inputs = Array.from(document.querySelectorAll(`.revise-max-seat-input-${slug}`));
+    const updatedSubjects = cfg.subjects.map((sub, idx) => {
+      const inp = inputs[idx];
+      const newMax = inp ? parseInt(inp.value) : sub.maxStudents;
+      return {
+        ...sub,
+        maxStudents: (!isNaN(newMax) && newMax >= 1) ? newMax : sub.maxStudents
+      };
+    });
+
+    const updates = {};
+    updates[`subjectConfigs/${subjectType}/subjects`] = updatedSubjects;
+    if (updatedSubjects.length > 0) {
+      updates[`subjectConfigs/${subjectType}/maxStudents`] = updatedSubjects[0].maxStudents;
+    }
+
+    const method = cfg.method;
+
+    if (method === "CGPA") {
+      // Re-run full 5-pass CGPA merit allocation with revised seat caps
+      const maxMap = {};
+      const countMap = {};
+      updatedSubjects.forEach(s => {
+        maxMap[s.code] = s.maxStudents;
+        countMap[s.code] = 0;
+      });
+
+      const allocated = {};
+      const applicants = [];
+      const orderedStudents = getOrderedStudentEntries(d.students);
+
+      orderedStudents.forEach(([sid]) => {
+        const entry = d.cgpaSubmissions ? d.cgpaSubmissions[sid] : null;
+        if (entry && entry.choices && entry.choices[subjectType]) {
+          const choiceList = getStudentChoiceList(entry.choices[subjectType]);
+          if (choiceList.length > 0) {
+            applicants.push({
+              sid: sid,
+              cgpa: parseFloat(entry.cgpa) || 0,
+              choices: choiceList
+            });
+          }
+        }
+      });
+
+      applicants.sort((a, b) => b.cgpa - a.cgpa);
+
+      for (let passIdx = 0; passIdx < 5; passIdx++) {
+        applicants.forEach(app => {
+          if (allocated[app.sid]) return;
+          const desiredCode = app.choices[passIdx];
+          if (desiredCode && countMap[desiredCode] !== undefined && countMap[desiredCode] < maxMap[desiredCode]) {
+            allocated[app.sid] = desiredCode;
+            countMap[desiredCode]++;
+          }
+        });
+      }
+
+      updates[`allocations/${subjectType}`] = allocated;
+      updates[`autoAssigned/${subjectType}`] = null;
+
+      db.ref(`allocations/${activeManagerToken}`).update(updates).then(() => {
+        activeManagerData.subjectConfigs[subjectType].subjects = updatedSubjects;
+        if (!activeManagerData.allocations) activeManagerData.allocations = {};
+        if (!activeManagerData.autoAssigned) activeManagerData.autoAssigned = {};
+        activeManagerData.allocations[subjectType] = allocated;
+        activeManagerData.autoAssigned[subjectType] = {};
+        renderAllocationManager();
+        alert(`Revised max seats saved and CGPA Merit Allotment recalculated for ${subjectType}!\n${Object.keys(allocated).length} of ${applicants.length} applicants allotted.`);
+      }).catch(err => alert("Error recalculating CGPA allotment: " + err.message));
+
+    } else if (method === "RANDOM") {
+      // Re-run balanced random allotment across all students using revised seat caps
+      const allStudentIds = getOrderedStudentEntries(d.students).map(([sid]) => sid);
+      const shuffled = [...allStudentIds];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+
+      const counts = new Array(updatedSubjects.length).fill(0);
+      const newAllot = {};
+      const newAuto = {};
+      let subPtr = 0;
+
+      shuffled.forEach(sid => {
+        let attempts = 0;
+        while (attempts < updatedSubjects.length && counts[subPtr] >= updatedSubjects[subPtr].maxStudents) {
+          subPtr = (subPtr + 1) % updatedSubjects.length;
+          attempts++;
+        }
+        if (counts[subPtr] < updatedSubjects[subPtr].maxStudents) {
+          newAllot[sid] = updatedSubjects[subPtr].code;
+          newAuto[sid] = true;
+          counts[subPtr]++;
+          subPtr = (subPtr + 1) % updatedSubjects.length;
+        }
+      });
+
+      updates[`allocations/${subjectType}`] = newAllot;
+      updates[`autoAssigned/${subjectType}`] = newAuto;
+
+      db.ref(`allocations/${activeManagerToken}`).update(updates).then(() => {
+        activeManagerData.subjectConfigs[subjectType].subjects = updatedSubjects;
+        if (!activeManagerData.allocations) activeManagerData.allocations = {};
+        if (!activeManagerData.autoAssigned) activeManagerData.autoAssigned = {};
+        activeManagerData.allocations[subjectType] = newAllot;
+        activeManagerData.autoAssigned[subjectType] = newAuto;
+        renderAllocationManager();
+        alert(`Revised max seats saved and Random Allotment recalculated for ${subjectType}!\n${Object.keys(newAllot).length} students allotted.`);
+      }).catch(err => alert("Error recalculating random allotment: " + err.message));
+
+    } else {
+      // FCFS: Keep existing selections up to revised max capacity (trim latest claims if seat cap was reduced)
+      const currentAllot = { ...((d.allocations && d.allocations[subjectType]) || {}) };
+      const currentAuto = { ...((d.autoAssigned && d.autoAssigned[subjectType]) || {}) };
+      const firstTimes = d.firstSelectionTimes || {};
+
+      const maxMap = {};
+      updatedSubjects.forEach(s => { maxMap[s.code] = s.maxStudents; });
+
+      // Sort existing holders by earliest selection timestamp first (so latest overflow is trimmed if cap shrunk)
+      const holdersBySub = {};
+      Object.entries(currentAllot).forEach(([sid, code]) => {
+        if (!holdersBySub[code]) holdersBySub[code] = [];
+        holdersBySub[code].push({
+          sid: sid,
+          ts: firstTimes[sid] || Number.MAX_SAFE_INTEGER
+        });
+      });
+
+      const keptAllot = {};
+      const keptAuto = {};
+      let trimmedCount = 0;
+
+      Object.entries(holdersBySub).forEach(([code, list]) => {
+        const cap = maxMap[code] !== undefined ? maxMap[code] : 0;
+        list.sort((a, b) => a.ts - b.ts);
+        list.forEach((item, idx) => {
+          if (idx < cap) {
+            keptAllot[item.sid] = code;
+            if (currentAuto[item.sid]) keptAuto[item.sid] = true;
+          } else {
+            trimmedCount++;
+          }
+        });
+      });
+
+      updates[`allocations/${subjectType}`] = keptAllot;
+      updates[`autoAssigned/${subjectType}`] = keptAuto;
+
+      db.ref(`allocations/${activeManagerToken}`).update(updates).then(() => {
+        activeManagerData.subjectConfigs[subjectType].subjects = updatedSubjects;
+        if (!activeManagerData.allocations) activeManagerData.allocations = {};
+        if (!activeManagerData.autoAssigned) activeManagerData.autoAssigned = {};
+        activeManagerData.allocations[subjectType] = keptAllot;
+        activeManagerData.autoAssigned[subjectType] = keptAuto;
+        renderAllocationManager();
+        const trimNote = trimmedCount > 0
+          ? `\n${trimmedCount} latest selection(s) exceeded the reduced capacity and were freed.`
+          : `\nLive slot availability updated immediately.`;
+        alert(`Revised max seats saved and FCFS slots recalculated for ${subjectType}!${trimNote}`);
+      }).catch(err => alert("Error recalculating FCFS slots: " + err.message));
+    }
+  }
+
   /* --- DELETE / RESET A SINGLE STUDENT'S ENTERED OPTIONS & ALLOCATIONS --- */
   function deleteStudentEnteredOptions(sid) {
     const d = activeManagerData;
@@ -2097,6 +2294,22 @@
       updates[`autoAssigned/${st}/${sid}`] = null;
     });
 
+    // Log faculty reset event in activityLogs for audit trail
+    const logRef = db.ref(`allocations/${activeManagerToken}/activityLogs`).push();
+    updates[`activityLogs/${logRef.key}`] = {
+      sid: sid,
+      ktuId: sInfo ? sInfo.ktuId : sid,
+      name: sInfo ? sInfo.name : "-",
+      className: sInfo ? sInfo.className : "-",
+      subjectType: "ALL",
+      actionType: "Reset by Faculty/Admin",
+      previousValue: "Cleared all entries",
+      newValue: "Reset to empty",
+      cgpa: "-",
+      timestamp: Date.now(),
+      deviceInfo: `Staff (${currentStaffRole})`
+    };
+
     db.ref(`allocations/${activeManagerToken}`).update(updates).then(() => {
       if (activeManagerData.cgpaSubmissions) delete activeManagerData.cgpaSubmissions[sid];
       if (activeManagerData.firstSelectionTimes) delete activeManagerData.firstSelectionTimes[sid];
@@ -2108,6 +2321,20 @@
           delete activeManagerData.autoAssigned[st][sid];
         }
       });
+      if (!activeManagerData.activityLogs) activeManagerData.activityLogs = {};
+      activeManagerData.activityLogs[logRef.key] = {
+        sid: sid,
+        ktuId: sInfo ? sInfo.ktuId : sid,
+        name: sInfo ? sInfo.name : "-",
+        className: sInfo ? sInfo.className : "-",
+        subjectType: "ALL",
+        actionType: "Reset by Faculty/Admin",
+        previousValue: "Cleared all entries",
+        newValue: "Reset to empty",
+        cgpa: "-",
+        timestamp: Date.now(),
+        deviceInfo: `Staff (${currentStaffRole})`
+      };
       renderAllocationManager();
       alert(`All entered options and allocations for ${studentLabel} have been deleted.`);
     }).catch(err => alert("Error deleting student options: " + err.message));
@@ -2330,7 +2557,7 @@
     }).catch(err => alert("Error undoing random allocation: " + err.message));
   }
 
-  /* --- 11. EXCEL EXPORTS (SINGLE SUBJECT TYPE & COMPLETE ALLOCATION) --- */
+  /* --- 11. EXCEL EXPORTS (SINGLE SUBJECT, COMPLETE ALLOCATION, STUDENT CHOICES, AUDIT LOG) --- */
   function downloadSingleSubjectTypeExcel(subjectType) {
     if (!activeManagerData) return;
     const d = activeManagerData;
@@ -2442,6 +2669,132 @@
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Complete_Allocation");
     XLSX.writeFile(wb, `Complete_Subject_Allocation_${activeManagerToken}_${d.semester}.xlsx`);
+  }
+
+  // NEW: Download Student Choices (1st to 5th Choice) for each Subject Type
+  function downloadStudentChoicesExcel() {
+    if (!activeManagerData) return;
+    const d = activeManagerData;
+    const subjectTypes = d.subjectTypes || Object.keys(d.subjectConfigs || {});
+    const cgpaSemLabel = d.cgpaUptoSem ? `Up to ${d.cgpaUptoSem}` : "-";
+
+    const rows = [
+      ["STUDENT SUBMITTED SUBJECT CHOICES REPORT"],
+      ["Token:", activeManagerToken],
+      ["Department:", d.department],
+      ["Allotment Semester:", d.semester],
+      ["CGPA Considered Up To:", cgpaSemLabel],
+      ["Exported On:", new Date().toLocaleString()],
+      []
+    ];
+
+    const header = ["Sl No", "Class", "KTU ID", "Student Name", `CGPA (${cgpaSemLabel})`, "First Selection Time", "Last Updated Time"];
+    subjectTypes.forEach(st => {
+      const cfg = d.subjectConfigs[st];
+      if (cfg && cfg.method === "CGPA") {
+        for (let c = 1; c <= 5; c++) {
+          header.push(`${st} — Choice ${c}`);
+        }
+      } else {
+        header.push(`${st} — Selected Subject`);
+      }
+    });
+    rows.push(header);
+
+    const studentEntries = getOrderedStudentEntries(d.students);
+
+    studentEntries.forEach(([sid, sInfo], idx) => {
+      const subData = (d.cgpaSubmissions && d.cgpaSubmissions[sid]) ? d.cgpaSubmissions[sid] : null;
+      const cgpaVal = (subData && subData.cgpa !== undefined && subData.cgpa !== null) ? subData.cgpa : "";
+      const firstTs = (subData && (subData.firstSubmittedAt || subData.submittedAt))
+        || (d.firstSelectionTimes && d.firstSelectionTimes[sid])
+        || null;
+      const updatedTs = (subData && subData.updatedAt) ? subData.updatedAt : null;
+
+      const r = [
+        sInfo.slNo || (idx + 1),
+        sInfo.className,
+        sInfo.ktuId,
+        sInfo.name,
+        cgpaVal,
+        formatTimestamp(firstTs) || "-",
+        formatTimestamp(updatedTs) || "-"
+      ];
+
+      subjectTypes.forEach(st => {
+        const cfg = d.subjectConfigs[st];
+        const subMap = {};
+        (cfg.subjects || []).forEach(s => { subMap[s.code] = s.name; });
+
+        if (cfg && cfg.method === "CGPA") {
+          const stChoiceObj = (subData && subData.choices && subData.choices[st]) ? subData.choices[st] : {};
+          for (let c = 1; c <= 5; c++) {
+            const code = stChoiceObj[`choice${c}`];
+            r.push(code ? `${code} (${subMap[code] || ""})` : "-");
+          }
+        } else {
+          const code = (d.allocations && d.allocations[st] && d.allocations[st][sid]) ? d.allocations[st][sid] : null;
+          r.push(code ? `${code} (${subMap[code] || ""})` : "-");
+        }
+      });
+
+      rows.push(r);
+    });
+
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Student_Choices");
+    XLSX.writeFile(wb, `Student_Choices_${activeManagerToken}_${d.semester}.xlsx`);
+  }
+
+  // NEW: Download Full Chronological Audit & Change Log Excel
+  function downloadChangeAuditLogExcel() {
+    if (!activeManagerData) return;
+    const d = activeManagerData;
+    const logsObj = d.activityLogs || {};
+    const logList = Object.values(logsObj);
+
+    const rows = [
+      ["STUDENT OPTION SELECTION & CHANGE AUDIT LOG"],
+      ["Token:", activeManagerToken],
+      ["Department:", d.department],
+      ["Allotment Semester:", d.semester],
+      ["Total Logged Events:", logList.length],
+      ["Exported On:", new Date().toLocaleString()],
+      [],
+      ["Log #", "Timestamp", "Class", "KTU ID", "Student Name", "Subject Category", "Status / Change Type", "Previous Selection", "New Selection", "CGPA Entered", "Device / Browser Info"]
+    ];
+
+    if (logList.length === 0) {
+      rows.push(["-", "-", "-", "-", "No selection or change events recorded yet.", "-", "-", "-", "-", "-", "-"]);
+    } else {
+      logList.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+      logList.forEach((entry, idx) => {
+        rows.push([
+          idx + 1,
+          formatTimestamp(entry.timestamp) || "-",
+          entry.className || "-",
+          entry.ktuId || "-",
+          entry.name || "-",
+          entry.subjectType || "-",
+          entry.actionType || "-",
+          entry.previousValue || "None",
+          entry.newValue || "-",
+          entry.cgpa !== undefined && entry.cgpa !== null ? entry.cgpa : "-",
+          entry.deviceInfo || "-"
+        ]);
+      });
+    }
+
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols'] = [
+      { wch: 8 }, { wch: 24 }, { wch: 10 }, { wch: 18 }, { wch: 28 },
+      { wch: 22 }, { wch: 24 }, { wch: 36 }, { wch: 36 }, { wch: 14 }, { wch: 42 }
+    ];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Audit_Change_Log");
+    XLSX.writeFile(wb, `Audit_Change_Log_${activeManagerToken}_${d.semester}.xlsx`);
   }
 
   /* --- 12. STUDENT TOKEN LOGIN & LIVE PORTAL --- */
@@ -3021,7 +3374,7 @@
     }
   }
 
-  /* --- 13. FCFS ATOMIC TRANSACTION CLAIM / SWITCH --- */
+  /* --- 13. FCFS ATOMIC TRANSACTION CLAIM / SWITCH (WITH AUDIT LOGGING) --- */
   function claimFcfsSubject(subjectType, targetCode) {
     const sid = selectedStudentId;
     if (!sid || !activeStudentToken) return;
@@ -3029,6 +3382,10 @@
     const cfg = activeStudentData.subjectConfigs[subjectType];
     const targetSub = cfg.subjects.find(s => s.code === targetCode);
     if (!targetSub) return;
+
+    const prevCode = (activeStudentData.allocations && activeStudentData.allocations[subjectType] && activeStudentData.allocations[subjectType][sid])
+      ? activeStudentData.allocations[subjectType][sid]
+      : null;
 
     const ref = db.ref(`allocations/${activeStudentToken}/allocations/${subjectType}`);
     ref.transaction(currentAllot => {
@@ -3055,11 +3412,31 @@
         db.ref(`allocations/${activeStudentToken}/autoAssigned/${subjectType}/${sid}`).remove();
         const firstTimeRef = db.ref(`allocations/${activeStudentToken}/firstSelectionTimes/${sid}`);
         firstTimeRef.transaction(existingTs => existingTs || Date.now());
+
+        // Record FCFS audit log entry
+        const sInfo = activeStudentData.students ? activeStudentData.students[sid] : null;
+        const actionType = !prevCode
+          ? "Initial Selection (FCFS)"
+          : (prevCode === targetCode ? "Resubmitted (Unchanged)" : "Modified / Changed (FCFS)");
+
+        db.ref(`allocations/${activeStudentToken}/activityLogs`).push({
+          sid: sid,
+          ktuId: sInfo ? sInfo.ktuId : sid,
+          name: sInfo ? sInfo.name : "-",
+          className: sInfo ? sInfo.className : "-",
+          subjectType: subjectType,
+          actionType: actionType,
+          previousValue: prevCode || "None",
+          newValue: targetCode,
+          cgpa: "-",
+          timestamp: Date.now(),
+          deviceInfo: getClientDeviceLabel()
+        });
       }
     });
   }
 
-  /* --- 14. SAVE & SUBMIT STUDENT CGPA & UP TO 5 PREFERENCES --- */
+  /* --- 14. SAVE & SUBMIT STUDENT CGPA & UP TO 5 PREFERENCES (WITH AUDIT LOGGING) --- */
   function submitStudentCgpaChoices() {
     const sid = selectedStudentId;
     if (!sid || !activeStudentToken) return;
@@ -3127,6 +3504,45 @@
     if (!existingFirstTs) {
       updates[`firstSelectionTimes/${sid}`] = firstSubmittedAt;
     }
+
+    // Build detailed audit log entries comparing previous vs new choices per CGPA subject type
+    const sInfo = d.students ? d.students[sid] : null;
+    const deviceLabel = getClientDeviceLabel();
+
+    Object.entries(choices).forEach(([st, newChoiceObj]) => {
+      const newList = getStudentChoiceList(newChoiceObj);
+      const newSummary = newList.map((c, idx) => `${idx + 1}:${c}`).join(" | ");
+
+      const prevChoiceObj = (existingSub && existingSub.choices && existingSub.choices[st]) ? existingSub.choices[st] : null;
+      const prevList = getStudentChoiceList(prevChoiceObj);
+      const prevSummary = prevList.length > 0 ? prevList.map((c, idx) => `${idx + 1}:${c}`).join(" | ") : "None";
+
+      const prevCgpaNum = (existingSub && existingSub.cgpa !== undefined) ? Number(existingSub.cgpa) : null;
+      const isSameChoices = prevSummary === newSummary;
+      const isSameCgpa = prevCgpaNum === cgpaVal;
+
+      let actionType = "Initial Selection (CGPA)";
+      if (existingSub && prevList.length > 0) {
+        actionType = (isSameChoices && isSameCgpa)
+          ? "Resubmitted (Remained Same)"
+          : "Modified / Changed (CGPA)";
+      }
+
+      const logKey = db.ref(`allocations/${activeStudentToken}/activityLogs`).push().key;
+      updates[`activityLogs/${logKey}`] = {
+        sid: sid,
+        ktuId: sInfo ? sInfo.ktuId : sid,
+        name: sInfo ? sInfo.name : "-",
+        className: sInfo ? sInfo.className : "-",
+        subjectType: st,
+        actionType: actionType,
+        previousValue: prevList.length > 0 ? `${prevSummary} (CGPA: ${prevCgpaNum ?? '-'})` : "None",
+        newValue: `${newSummary} (CGPA: ${cgpaVal})`,
+        cgpa: cgpaVal,
+        timestamp: nowTs,
+        deviceInfo: deviceLabel
+      };
+    });
 
     db.ref(`allocations/${activeStudentToken}`).update(updates).then(() => {
       cgpaPreviewActive = true;
