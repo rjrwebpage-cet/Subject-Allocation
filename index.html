@@ -368,6 +368,18 @@
       margin-top: 14px;
     }
 
+    .audit-filter-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-top: 10px;
+      align-items: end;
+    }
+
     label {
       display: block;
       margin-bottom: 6px;
@@ -684,7 +696,7 @@
 
         <div class="dashboard-card">
           <h3>3) Run / Manage Allocation</h3>
-          <p>Run/Undo CGPA &amp; random allotment, revise max seats, view audit log &amp; export Excel.</p>
+          <p>Run/Undo CGPA &amp; random allotment, revise max seats, filter audit log &amp; export Excel.</p>
           <button class="btn btn-success" style="width:100%;" onclick="promptAndOpenAllocationManager()">Manage Allocation</button>
         </div>
 
@@ -749,7 +761,7 @@
 
         <div class="dashboard-card">
           <h3>3) Run / Manage Allocation</h3>
-          <p>Run/Undo CGPA &amp; random allotment, revise max seats, view audit log &amp; export Excel.</p>
+          <p>Run/Undo CGPA &amp; random allotment, revise max seats, filter audit log &amp; export Excel.</p>
           <button class="btn btn-success" style="width:100%;" onclick="promptAndOpenAllocationManager()">Manage Allocation</button>
         </div>
 
@@ -931,16 +943,40 @@
         </div>
       </div>
 
-      <!-- LIVE AUDIT & CHANGE LOG PANEL (FIRST EDIT TILL LAST EDIT) -->
+      <!-- FILTERED AUDIT & CHANGE LOG PANEL (DOES NOT DUMP ALL LOGS BY DEFAULT) -->
       <div class="panel-box">
         <div class="step-header">
-          <span>📜 Student Selection &amp; Edit Audit Log (First Edit → Last Edit)</span>
-          <button type="button" class="btn btn-warning" style="flex:unset; padding:8px 16px; font-size:13px;" onclick="downloadChangeAuditLogExcel()">📥 Export Audit Log Excel</button>
+          <span>📜 Audit &amp; Edit History Filter</span>
+          <span id="audit-match-badge" class="badge-info">Select a filter to inspect</span>
         </div>
-        <p class="field-note" style="margin-bottom:10px;">
-          Chronological record of every student's initial submission, subsequent modifications, unchanged resubmissions, and staff resets.
+        <p class="field-note" style="margin-bottom:8px;">
+          Search by student name / KTU ID or filter by edit stage (1st edit, 2nd edit, changed, unchanged resubmission, new submission).
         </p>
-        <div class="table-wrapper">
+        <div class="audit-filter-bar">
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="audit-filter-name">Filter by Student Name or KTU ID:</label>
+            <input type="text" id="audit-filter-name" placeholder="Type student name or KTU ID..." oninput="renderAuditLogTable()">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="audit-filter-stage">Filter by Edit / Submission Stage:</label>
+            <select id="audit-filter-stage" onchange="renderAuditLogTable()">
+              <option value="NONE">-- Select Filter to Display Logs --</option>
+              <option value="FIRST_EDIT">First Edit / Initial Submission</option>
+              <option value="SECOND_EDIT">Second Edit (2nd Attempt)</option>
+              <option value="THIRD_PLUS_EDIT">3rd+ Edits (After 2nd Edit)</option>
+              <option value="CHANGED">Changed / Modified Selections Only</option>
+              <option value="UNCHANGED">Unchanged Resubmissions Only</option>
+              <option value="NEW_SUBMISSION">New / First-Time Submissions</option>
+              <option value="STAFF_RESET">Staff Resets</option>
+              <option value="ALL">Show All Events</option>
+            </select>
+          </div>
+          <div>
+            <button type="button" class="btn btn-secondary" style="width:100%; padding:10px 14px; font-size:13px;" onclick="resetAuditFilters()">Clear Filters</button>
+          </div>
+        </div>
+
+        <div class="table-wrapper" id="mgr-audit-table-wrapper" style="display:none; margin-top:14px;">
           <table class="overview-table">
             <thead>
               <tr>
@@ -950,15 +986,13 @@
                 <th>KTU ID</th>
                 <th>Student Name</th>
                 <th>Category</th>
-                <th>Action / Edit Stage</th>
+                <th>Edit Stage / Status</th>
                 <th>Previous Selection</th>
                 <th>New Selection</th>
                 <th>Device / Source</th>
               </tr>
             </thead>
-            <tbody id="mgr-audit-log-body">
-              <tr><td colspan="10" style="text-align:center; color:var(--text-muted);">No selection events logged yet.</td></tr>
-            </tbody>
+            <tbody id="mgr-audit-log-body"></tbody>
           </table>
         </div>
       </div>
@@ -1206,13 +1240,12 @@
     }
   }
 
-  // Generate unique log key so rapid/batched writes never collide
   function makeUniqueLogKey(ts, idx) {
     const rand = Math.random().toString(36).substring(2, 8);
     return `log_${ts}_${idx}_${rand}`;
   }
 
-  // Build combined chronological audit list from activityLogs + any legacy submissions without log entries
+  // Build chronological audit entries with normalized attemptNumber (1 = First Edit, 2 = Second Edit, etc.)
   function getCombinedAuditLogEntries(d) {
     const logsObj = d.activityLogs || {};
     const combined = Object.values(logsObj).map(item => ({ ...item }));
@@ -1222,7 +1255,6 @@
     const submissions = d.cgpaSubmissions || {};
     const firstTimes = d.firstSelectionTimes || {};
 
-    // Reconstruct entries for any student submission that occurred before activityLogs existed
     Object.entries(submissions).forEach(([sid, subData]) => {
       if (!subData) return;
       const sInfo = studentsMap[sid] || {};
@@ -1233,7 +1265,7 @@
         Object.entries(subData.choices).forEach(([st, chObj]) => {
           const cList = getStudentChoiceList(chObj);
           if (cList.length === 0) return;
-          const summary = cList.map((c, idx) => `${idx + 1}:${c}`).join(" | ");
+          const summary = cList.map((c, idx) => `C${idx + 1}:${c}`).join(" | ");
 
           if (firstTs && !loggedKeys.has(`${sid}__${st}__${firstTs}`)) {
             combined.push({
@@ -1242,7 +1274,7 @@
               name: sInfo.name || "-",
               className: sInfo.className || "-",
               subjectType: st,
-              actionType: "First Edit / Initial Selection (CGPA)",
+              actionType: "First Edit / Initial Submission",
               previousValue: "None",
               newValue: `${summary} (CGPA: ${subData.cgpa ?? '-'})`,
               cgpa: subData.cgpa ?? "-",
@@ -1257,8 +1289,8 @@
               name: sInfo.name || "-",
               className: sInfo.className || "-",
               subjectType: st,
-              actionType: "Last Edit / Updated Selection (CGPA)",
-              previousValue: "Earlier Submission",
+              actionType: "Edit #2 — Updated Submission",
+              previousValue: "Initial Submission",
               newValue: `${summary} (CGPA: ${subData.cgpa ?? '-'})`,
               cgpa: subData.cgpa ?? "-",
               timestamp: updatedTs,
@@ -1269,7 +1301,6 @@
       }
     });
 
-    // Also include any FCFS selections with firstSelectionTimes that lack an explicit activityLog entry
     const subjectTypes = d.subjectTypes || Object.keys(d.subjectConfigs || {});
     subjectTypes.forEach(st => {
       const cfg = d.subjectConfigs ? d.subjectConfigs[st] : null;
@@ -1286,7 +1317,7 @@
             name: sInfo.name || "-",
             className: sInfo.className || "-",
             subjectType: st,
-            actionType: "Initial Selection (FCFS)",
+            actionType: "First Edit / Initial Selection (FCFS)",
             previousValue: "None",
             newValue: code,
             cgpa: "-",
@@ -1298,6 +1329,20 @@
     });
 
     combined.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+
+    // Tag each non-reset event per (sid + subjectType) with sequential attemptNumber (1 = First Edit, 2 = Second Edit, ...)
+    const attemptCounters = {};
+    combined.forEach(entry => {
+      const act = (entry.actionType || "").toLowerCase();
+      if (act.includes("reset")) {
+        entry.attemptNumber = 0;
+        return;
+      }
+      const key = `${entry.sid}__${entry.subjectType}`;
+      attemptCounters[key] = (attemptCounters[key] || 0) + 1;
+      entry.attemptNumber = attemptCounters[key];
+    });
+
     return combined;
   }
 
@@ -2239,23 +2284,94 @@
       tbody.appendChild(tr);
     });
 
-    // Render Live Audit & Change Log Table (First Edit till Last Edit)
+    // Update filtered audit log display (stays hidden until a filter is selected)
+    renderAuditLogTable();
+  }
+
+  /* --- FILTERED AUDIT LOG LOGIC (NO UNFILTERED WALL OF LOGS BY DEFAULT) --- */
+  function getFilteredAuditEntries() {
+    if (!activeManagerData) return { active: false, entries: [] };
+    const nameInput = document.getElementById('audit-filter-name');
+    const stageSelect = document.getElementById('audit-filter-stage');
+
+    const nameQuery = (nameInput ? nameInput.value : "").trim().toLowerCase();
+    const stageVal = stageSelect ? stageSelect.value : "NONE";
+
+    // Do not dump everything when no filter is active
+    if (!nameQuery && stageVal === "NONE") {
+      return { active: false, entries: [] };
+    }
+
+    const allLogs = getCombinedAuditLogEntries(activeManagerData);
+
+    const filtered = allLogs.filter(entry => {
+      // 1. Name / KTU ID filter
+      if (nameQuery) {
+        const hay = `${entry.name || ""} ${entry.ktuId || ""} ${entry.className || ""}`.toLowerCase();
+        if (!hay.includes(nameQuery)) return false;
+      }
+
+      // 2. Stage / Type filter
+      const act = (entry.actionType || "").toLowerCase();
+      const attempt = entry.attemptNumber || 0;
+
+      if (stageVal === "FIRST_EDIT") {
+        if (attempt !== 1 && !act.includes("first edit") && !act.includes("initial")) return false;
+      } else if (stageVal === "SECOND_EDIT") {
+        if (attempt !== 2 && !act.includes("edit #2")) return false;
+      } else if (stageVal === "THIRD_PLUS_EDIT") {
+        if (attempt < 3) return false;
+      } else if (stageVal === "CHANGED") {
+        if (!act.includes("changed") && !act.includes("modified") && !act.includes("updated")) return false;
+      } else if (stageVal === "UNCHANGED") {
+        if (!act.includes("remained same") && !act.includes("unchanged")) return false;
+      } else if (stageVal === "NEW_SUBMISSION") {
+        if (attempt !== 1 && !act.includes("initial") && !act.includes("first edit")) return false;
+      } else if (stageVal === "STAFF_RESET") {
+        if (!act.includes("reset")) return false;
+      }
+
+      return true;
+    });
+
+    return { active: true, entries: filtered };
+  }
+
+  function resetAuditFilters() {
+    const nameInput = document.getElementById('audit-filter-name');
+    const stageSelect = document.getElementById('audit-filter-stage');
+    if (nameInput) nameInput.value = "";
+    if (stageSelect) stageSelect.value = "NONE";
     renderAuditLogTable();
   }
 
   function renderAuditLogTable() {
+    const wrapper = document.getElementById('mgr-audit-table-wrapper');
     const tbody = document.getElementById('mgr-audit-log-body');
-    if (!tbody || !activeManagerData) return;
+    const badge = document.getElementById('audit-match-badge');
+    if (!wrapper || !tbody || !badge || !activeManagerData) return;
 
-    const logList = getCombinedAuditLogEntries(activeManagerData);
-    if (logList.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color:var(--text-muted);">No selection or edit events logged yet.</td></tr>`;
+    const { active, entries } = getFilteredAuditEntries();
+
+    if (!active) {
+      wrapper.style.display = "none";
+      tbody.innerHTML = "";
+      badge.innerText = "Select a filter to inspect";
       return;
     }
 
-    tbody.innerHTML = logList.map((entry, idx) => {
-      const isModified = (entry.actionType || "").toLowerCase().includes("modified") || (entry.actionType || "").toLowerCase().includes("last edit");
-      const isInitial = (entry.actionType || "").toLowerCase().includes("initial") || (entry.actionType || "").toLowerCase().includes("first edit");
+    wrapper.style.display = "block";
+    badge.innerText = `${entries.length} matching record${entries.length === 1 ? "" : "s"}`;
+
+    if (entries.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color:var(--text-muted);">No matching log records found for the selected filter.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = entries.map((entry, idx) => {
+      const act = (entry.actionType || "").toLowerCase();
+      const isModified = act.includes("changed") || act.includes("modified") || act.includes("updated");
+      const isInitial = entry.attemptNumber === 1 || act.includes("initial") || act.includes("first edit");
       const badgeClass = isModified ? "badge-warning-soft" : (isInitial ? "badge-active" : "badge-info");
 
       return `
@@ -2622,7 +2738,6 @@
     }).catch(err => alert("Error saving CGPA allocation: " + err.message));
   }
 
-  // NEW: Undo CGPA Merit Allocation (Clears allotted subjects while keeping student CGPAs & choices intact)
   function undoCgpaAllocation(subjectType) {
     const d = activeManagerData;
     const currentAllot = (d.allocations && d.allocations[subjectType]) ? d.allocations[subjectType] : {};
@@ -2945,15 +3060,16 @@
       ["Total Logged Events:", logList.length],
       ["Exported On:", new Date().toLocaleString()],
       [],
-      ["Log #", "Timestamp", "Class", "KTU ID", "Student Name", "Subject Category", "Status / Edit Stage", "Previous Selection", "New Selection", "CGPA Entered", "Device / Browser Info"]
+      ["Log #", "Attempt #", "Timestamp", "Class", "KTU ID", "Student Name", "Subject Category", "Status / Edit Stage", "Previous Selection", "New Selection", "CGPA Entered", "Device / Browser Info"]
     ];
 
     if (logList.length === 0) {
-      rows.push(["-", "-", "-", "-", "No selection or change events recorded yet.", "-", "-", "-", "-", "-", "-"]);
+      rows.push(["-", "-", "-", "-", "-", "No selection or change events recorded yet.", "-", "-", "-", "-", "-", "-"]);
     } else {
       logList.forEach((entry, idx) => {
         rows.push([
           idx + 1,
+          entry.attemptNumber > 0 ? `Edit #${entry.attemptNumber}` : "Reset",
           formatTimestamp(entry.timestamp) || "-",
           entry.className || "-",
           entry.ktuId || "-",
@@ -2970,8 +3086,8 @@
 
     const ws = XLSX.utils.aoa_to_sheet(rows);
     ws['!cols'] = [
-      { wch: 8 }, { wch: 24 }, { wch: 10 }, { wch: 18 }, { wch: 28 },
-      { wch: 22 }, { wch: 28 }, { wch: 36 }, { wch: 36 }, { wch: 14 }, { wch: 42 }
+      { wch: 8 }, { wch: 12 }, { wch: 24 }, { wch: 10 }, { wch: 18 }, { wch: 28 },
+      { wch: 22 }, { wch: 30 }, { wch: 36 }, { wch: 36 }, { wch: 14 }, { wch: 42 }
     ];
 
     const wb = XLSX.utils.book_new();
@@ -3113,7 +3229,6 @@
     }
   }
 
-  // First button click: "Save & Preview Live Standing"
   function previewStudentCgpaStanding() {
     const sid = selectedStudentId;
     if (!sid || !activeStudentToken) return;
@@ -3158,7 +3273,6 @@
     }
   }
 
-  // Simulate exact 5-pass CGPA merit allocation live
   function simulateLiveCgpaAllotmentForMe(subjectType, subjectsList, mySid, myCgpaVal, myDraftChoices) {
     if (isNaN(myCgpaVal) || myCgpaVal <= 0 || myDraftChoices.length === 0) return null;
 
@@ -3597,9 +3711,15 @@
         firstTimeRef.transaction(existingTs => existingTs || nowTs);
 
         const sInfo = activeStudentData.students ? activeStudentData.students[sid] : null;
+        const priorLogsForPair = Object.values(activeStudentData.activityLogs || {})
+          .filter(x => x.sid === sid && x.subjectType === subjectType && !(x.actionType || "").toLowerCase().includes("reset"));
+        const editNum = priorLogsForPair.length + 1;
+
         const actionType = !prevCode
           ? "First Edit / Initial Selection (FCFS)"
-          : (prevCode === targetCode ? "Resubmitted (Remained Same)" : "Edited / Changed Choice (FCFS)");
+          : (prevCode === targetCode
+            ? `Edit #${editNum} — Resubmitted (Remained Same)`
+            : `Edit #${editNum} — Changed Choice (FCFS)`);
 
         const logKey = makeUniqueLogKey(nowTs, 0);
         db.ref(`allocations/${activeStudentToken}/activityLogs/${logKey}`).set({
@@ -3688,10 +3808,8 @@
       updates[`firstSelectionTimes/${sid}`] = firstSubmittedAt;
     }
 
-    // Build detailed unique audit log entries for every subject type from first edit to last edit
     const sInfo = d.students ? d.students[sid] : null;
     const deviceLabel = getClientDeviceLabel();
-    const existingLogsCount = Object.values(d.activityLogs || {}).filter(x => x.sid === sid).length;
 
     Object.entries(choices).forEach(([st, newChoiceObj], stIdx) => {
       const newList = getStudentChoiceList(newChoiceObj);
@@ -3705,12 +3823,16 @@
       const isSameChoices = prevSummary === newSummary;
       const isSameCgpa = prevCgpaNum === cgpaVal;
 
+      const priorLogsForSt = Object.values(d.activityLogs || {})
+        .filter(x => x.sid === sid && x.subjectType === st && !(x.actionType || "").toLowerCase().includes("reset"));
+      const editNum = priorLogsForSt.length + 1;
+
       let actionType = "First Edit / Initial Selection";
       if (existingSub && prevList.length > 0) {
-        const editNum = existingLogsCount + 1;
+        const effectiveEditNum = Math.max(2, editNum);
         actionType = (isSameChoices && isSameCgpa)
-          ? `Edit #${editNum} — Resubmitted (Remained Same)`
-          : `Edit #${editNum} — Changed Choices/CGPA`;
+          ? `Edit #${effectiveEditNum} — Resubmitted (Remained Same)`
+          : `Edit #${effectiveEditNum} — Changed Choices/CGPA`;
       }
 
       const logKey = makeUniqueLogKey(nowTs, stIdx);
