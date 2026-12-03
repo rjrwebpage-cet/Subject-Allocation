@@ -65,6 +65,7 @@
       overflow: hidden;
     }
 
+    /* Rich Navy & Cobalt Header */
     .portal-hero {
       background: linear-gradient(120deg, var(--navy) 0%, var(--navy-mid) 60%, var(--cobalt) 100%);
       padding: 32px 32px 26px 32px;
@@ -129,6 +130,7 @@
       justify-content: center;
     }
 
+    /* High-Contrast Solid Buttons (Always Visible) */
     .button-row button, .btn {
       flex: 1;
       padding: 13px 20px;
@@ -153,23 +155,47 @@
       transform: scale(0.99);
     }
 
-    .btn-primary { background-color: var(--cobalt); }
-    .btn-primary:hover { background-color: var(--cobalt-hover); }
+    .btn-primary {
+      background-color: var(--cobalt);
+    }
+    .btn-primary:hover {
+      background-color: var(--cobalt-hover);
+    }
 
-    .btn-navy { background-color: var(--navy); }
-    .btn-navy:hover { background-color: var(--navy-mid); }
+    .btn-navy {
+      background-color: var(--navy);
+    }
+    .btn-navy:hover {
+      background-color: var(--navy-mid);
+    }
 
-    .btn-danger { background-color: var(--crimson); }
-    .btn-danger:hover { background-color: var(--crimson-hover); }
+    .btn-danger {
+      background-color: var(--crimson);
+    }
+    .btn-danger:hover {
+      background-color: var(--crimson-hover);
+    }
 
-    .btn-success { background-color: var(--teal); }
-    .btn-success:hover { background-color: var(--teal-hover); }
+    .btn-success {
+      background-color: var(--teal);
+    }
+    .btn-success:hover {
+      background-color: var(--teal-hover);
+    }
 
-    .btn-warning { background-color: var(--amber); }
-    .btn-warning:hover { background-color: var(--amber-hover); }
+    .btn-warning {
+      background-color: var(--amber);
+    }
+    .btn-warning:hover {
+      background-color: var(--amber-hover);
+    }
 
-    .btn-secondary { background-color: var(--slate-btn); }
-    .btn-secondary:hover { background-color: var(--slate-btn-hover); }
+    .btn-secondary {
+      background-color: var(--slate-btn);
+    }
+    .btn-secondary:hover {
+      background-color: var(--slate-btn-hover);
+    }
 
     .view { display: none; }
     .active { display: block; }
@@ -871,7 +897,7 @@
       <div class="panel-box" id="step4-methods-panel" style="display:none;">
         <div class="step-header">Step 4: Method of Student Allocation (Per Subject Type)</div>
         <p class="field-note" style="margin-bottom:14px;">
-          <strong>Random Allocation:</strong> Immediately distributes uploaded students equally across subjects within max capacity.<br>
+          <strong>Random Allocation:</strong> Immediately distributes uploaded students across subjects, prioritizing smallest subjects to fill a minimum of 10 seats in every subject before balancing up to max capacity.<br>
           <strong>First Come - First Served:</strong> Students log in with the token and claim live open slots (subjects freeze when full; students may switch choices).<br>
           <strong>CGPA:</strong> Students log in with the token, enter their CGPA up to the specified semester, and submit up to 5 subject choices (1st to 5th) with live preview of probable allotment before final submission.
         </p>
@@ -1211,7 +1237,6 @@
     return list;
   }
 
-  // Canonicalize choice list + CGPA (2 decimals) so identical resubmissions always match
   function buildNormalizedChoiceSignature(choiceList, cgpaRaw) {
     const cleanChoices = (choiceList || []).map(c => String(c || "").trim()).filter(Boolean);
     const choicesStr = cleanChoices.map((c, idx) => `C${idx + 1}:${c}`).join(" | ");
@@ -1254,7 +1279,6 @@
     return `log_${ts}_${idx}_${rand}`;
   }
 
-  // Normalize stored signature strings so "CGPA: 8.6" and "CGPA: 8.60" compare identically
   function normalizeStoredValueForCompare(rawVal) {
     const str = String(rawVal || "").trim();
     if (!str || str === "None") return "None";
@@ -1264,10 +1288,6 @@
     });
   }
 
-  // Build chronological audit entries with normalized classification:
-  // - Initial Submission (attemptNumber = 1, changedIndex = 0)
-  // - Unchanged Resubmission (isUnchanged = true, changedIndex = 0)
-  // - First Changed Resubmission (changedIndex = 1), Second Changed Resubmission (changedIndex = 2), etc.
   function getCombinedAuditLogEntries(d) {
     const logsObj = d.activityLogs || {};
     const combined = Object.values(logsObj).map(item => ({ ...item }));
@@ -1352,7 +1372,6 @@
 
     combined.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
 
-    // Normalize counters per (sid + subjectType) across all historical and new entries
     const attemptCounters = {};
     const changedCounters = {};
     const lastKnownValueByPair = {};
@@ -1741,7 +1760,7 @@
         <div class="form-group" style="margin-bottom:0;">
           <label>${st} — Allocation Method:</label>
           <select id="method_${slug}">
-            <option value="RANDOM" ${methodVal === 'RANDOM' ? 'selected' : ''}>Random Allocation</option>
+            <option value="RANDOM" ${methodVal === 'RANDOM' ? 'selected' : ''}>Random Allocation (Min 10 Seats Priority)</option>
             <option value="FCFS" ${methodVal === 'FCFS' ? 'selected' : ''}>First Come - First Served</option>
             <option value="CGPA" ${methodVal === 'CGPA' ? 'selected' : ''}>CGPA (Up to 5 Choices)</option>
           </select>
@@ -1980,10 +1999,45 @@
     reader.readAsArrayBuffer(file);
   }
 
-  /* --- 7. SAVE & GENERATE / UPDATE TOKEN --- */
+  /* --- 7. RANDOM ALLOTMENT PRIORITY HELPER (FILL SMALLEST TO GET MIN 10 SEATS FIRST) --- */
+  function pickPrioritySubjectIndex(counts, subjectsList, minThreshold = 10) {
+    let bestIdx = -1;
+    let lowestCount = Infinity;
+
+    // Pass 1: Prioritize subjects below minThreshold (10 seats) with the smallest current student count
+    for (let i = 0; i < subjectsList.length; i++) {
+      const cap = subjectsList[i].maxStudents;
+      const targetMin = Math.min(minThreshold, cap);
+      if (counts[i] < targetMin && counts[i] < cap) {
+        if (counts[i] < lowestCount) {
+          lowestCount = counts[i];
+          bestIdx = i;
+        }
+      }
+    }
+    if (bestIdx !== -1) return bestIdx;
+
+    // Pass 2: Once every subject has at least 10 seats, distribute evenly across subjects with fewest students
+    lowestCount = Infinity;
+    for (let i = 0; i < subjectsList.length; i++) {
+      const cap = subjectsList[i].maxStudents;
+      if (counts[i] < cap && counts[i] < lowestCount) {
+        lowestCount = counts[i];
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
+  }
+
   function generateRandomAllotmentMap(studentIds, subjectsList, maxPerSub) {
     const result = {};
     if (!subjectsList || subjectsList.length === 0 || studentIds.length === 0) return result;
+
+    const normalizedSubjects = subjectsList.map(sub => ({
+      code: sub.code,
+      name: sub.name,
+      maxStudents: sub.maxStudents !== undefined ? sub.maxStudents : maxPerSub
+    }));
 
     const shuffled = [...studentIds];
     for (let i = shuffled.length - 1; i > 0; i--) {
@@ -1991,19 +2045,13 @@
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
 
-    const counts = new Array(subjectsList.length).fill(0);
-    let subPtr = 0;
+    const counts = new Array(normalizedSubjects.length).fill(0);
 
     shuffled.forEach(sid => {
-      let attempts = 0;
-      while (attempts < subjectsList.length && counts[subPtr] >= maxPerSub) {
-        subPtr = (subPtr + 1) % subjectsList.length;
-        attempts++;
-      }
-      if (counts[subPtr] < maxPerSub) {
-        result[sid] = subjectsList[subPtr].code;
-        counts[subPtr]++;
-        subPtr = (subPtr + 1) % subjectsList.length;
+      const targetIdx = pickPrioritySubjectIndex(counts, normalizedSubjects, 10);
+      if (targetIdx !== -1) {
+        result[sid] = normalizedSubjects[targetIdx].code;
+        counts[targetIdx]++;
       }
     });
 
@@ -2247,7 +2295,7 @@
       block.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <strong style="font-size:1.02rem; color:var(--navy);">${st}</strong>
-          <span class="badge-info">Method: ${cfg.method === 'FCFS' ? 'First Come - First Served' : (cfg.method === 'CGPA' ? 'CGPA (Up to 5 Choices)' : cfg.method)}</span>
+          <span class="badge-info">Method: ${cfg.method === 'FCFS' ? 'First Come - First Served' : (cfg.method === 'CGPA' ? 'CGPA (Up to 5 Choices)' : 'Random Allocation (Min 10 Seats Priority)')}</span>
         </div>
         <p class="field-note" style="margin-top:4px;">Edit any subject's <strong>Max Seats</strong> below and click <strong>Revise Max Seats &amp; Recalculate</strong> to update limits and recalculate allotments.</p>
         <div class="table-wrapper">
@@ -2347,7 +2395,7 @@
     renderAuditLogTable();
   }
 
-  /* --- FILTERED AUDIT LOG LOGIC (INITIAL, UNCHANGED, FIRST/SECOND/THIRD+ CHANGED RESUBMISSION) --- */
+  /* --- FILTERED AUDIT LOG LOGIC --- */
   function getFilteredAuditEntries() {
     if (!activeManagerData) return { active: false, entries: [] };
     const nameInput = document.getElementById('audit-filter-name');
@@ -2525,31 +2573,11 @@
       }).catch(err => alert("Error recalculating CGPA allotment: " + err.message));
 
     } else if (method === "RANDOM") {
+      // Recalculate Random Allotment prioritizing smallest subjects to reach min 10 seats first
       const allStudentIds = getOrderedStudentEntries(d.students).map(([sid]) => sid);
-      const shuffled = [...allStudentIds];
-      for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-      }
-
-      const counts = new Array(updatedSubjects.length).fill(0);
-      const newAllot = {};
+      const newAllot = generateRandomAllotmentMap(allStudentIds, updatedSubjects, updatedSubjects[0]?.maxStudents || 60);
       const newAuto = {};
-      let subPtr = 0;
-
-      shuffled.forEach(sid => {
-        let attempts = 0;
-        while (attempts < updatedSubjects.length && counts[subPtr] >= updatedSubjects[subPtr].maxStudents) {
-          subPtr = (subPtr + 1) % updatedSubjects.length;
-          attempts++;
-        }
-        if (counts[subPtr] < updatedSubjects[subPtr].maxStudents) {
-          newAllot[sid] = updatedSubjects[subPtr].code;
-          newAuto[sid] = true;
-          counts[subPtr]++;
-          subPtr = (subPtr + 1) % updatedSubjects.length;
-        }
-      });
+      Object.keys(newAllot).forEach(sid => { newAuto[sid] = true; });
 
       updates[`allocations/${subjectType}`] = newAllot;
       updates[`autoAssigned/${subjectType}`] = newAuto;
@@ -2561,7 +2589,7 @@
         activeManagerData.allocations[subjectType] = newAllot;
         activeManagerData.autoAssigned[subjectType] = newAuto;
         renderAllocationManager();
-        alert(`Revised max seats saved and Random Allotment recalculated for ${subjectType}!\n${Object.keys(newAllot).length} students allotted.`);
+        alert(`Revised max seats saved and Random Allotment recalculated (prioritizing min 10 seats per subject) for ${subjectType}!\n${Object.keys(newAllot).length} students allotted.`);
       }).catch(err => alert("Error recalculating random allotment: " + err.message));
 
     } else {
@@ -2730,7 +2758,7 @@
     }).catch(err => alert("Error saving CGPAs: " + err.message));
   }
 
-  /* --- 10. CGPA ALLOCATION (RUN & UNDO), RANDOM FILL & UNDO RANDOM FILL --- */
+  /* --- 10. CGPA ALLOCATION (RUN & UNDO), RANDOM FILL (MIN 10 PRIORITY) & UNDO --- */
   function runCgpaAllocation(subjectType) {
     const d = activeManagerData;
     const cfg = d.subjectConfigs[subjectType];
@@ -2851,21 +2879,15 @@
       [unallottedIds[i], unallottedIds[j]] = [unallottedIds[j], unallottedIds[i]];
     }
 
-    let subPtr = 0;
     let newlyAssigned = 0;
 
     unallottedIds.forEach(sid => {
-      let attempts = 0;
-      while (attempts < subjects.length && counts[subPtr] >= subjects[subPtr].maxStudents) {
-        subPtr = (subPtr + 1) % subjects.length;
-        attempts++;
-      }
-      if (counts[subPtr] < subjects[subPtr].maxStudents) {
-        currentAllot[sid] = subjects[subPtr].code;
+      const targetIdx = pickPrioritySubjectIndex(counts, subjects, 10);
+      if (targetIdx !== -1) {
+        currentAllot[sid] = subjects[targetIdx].code;
         currentAuto[sid] = true;
-        counts[subPtr]++;
+        counts[targetIdx]++;
         newlyAssigned++;
-        subPtr = (subPtr + 1) % subjects.length;
       }
     });
 
@@ -2879,7 +2901,7 @@
       activeManagerData.allocations[subjectType] = currentAllot;
       activeManagerData.autoAssigned[subjectType] = currentAuto;
       renderAllocationManager();
-      alert(`Randomly allotted ${newlyAssigned} remaining students for ${subjectType}!`);
+      alert(`Randomly allotted ${newlyAssigned} remaining students for ${subjectType} (prioritizing smallest subjects to get min 10 seats first)!`);
     }).catch(err => alert("Error updating random allocation: " + err.message));
   }
 
@@ -3809,7 +3831,7 @@
     });
   }
 
-  /* --- 14. SAVE & SUBMIT STUDENT CGPA & UP TO 5 PREFERENCES (EXACT UNCHANGED VS CHANGED COMPARISON) --- */
+  /* --- 14. SAVE & SUBMIT STUDENT CGPA & UP TO 5 PREFERENCES (WITH AUDIT LOGGING) --- */
   function submitStudentCgpaChoices() {
     const sid = selectedStudentId;
     if (!sid || !activeStudentToken) return;
