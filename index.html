@@ -2329,11 +2329,12 @@
       // Seat Capacity Optimizer UI (Only for CGPA subjects)
       let optimizerSectionHtml = '';
       if (cfg.method === "CGPA") {
+        const defaultMaxCap = cfg.subjects.length > 0 ? cfg.subjects[0].maxStudents : 60;
         optimizerSectionHtml = `
           <div class="optimizer-box">
             <strong style="color:var(--navy); font-size:0.95rem;">📐 Optimum Seat Capacity Finder (1st &amp; 2nd Choice Majority Coverage)</strong>
             <p class="field-note" style="margin-top:4px;">
-              Calculates the balanced seat limit required for each subject so that at least the selected majority percentage of applicants receive their <strong>1st or 2nd Choice</strong>.
+              Calculates the balanced seat limit required for each subject (never exceeding your specified <strong>Max Seats Ceiling</strong>) so that at least the selected majority percentage of applicants receive their <strong>1st or 2nd Choice</strong>.
             </p>
             <div class="optimizer-controls">
               <div class="form-group" style="margin-bottom:0; min-width:210px;">
@@ -2346,6 +2347,10 @@
                   <option value="90">90% of Applicants</option>
                   <option value="95">95% of Applicants</option>
                 </select>
+              </div>
+              <div class="form-group" style="margin-bottom:0; max-width:210px;">
+                <label for="opt-max-ceiling-${slug}">Max Allowed Seats / Subject:</label>
+                <input type="number" id="opt-max-ceiling-${slug}" min="1" max="500" value="${defaultMaxCap}" placeholder="e.g. 60">
               </div>
               <div>
                 <button type="button" class="btn btn-indigo" style="flex:unset; padding:10px 18px; font-size:13px;" onclick="optimizeSubjectSeatsForMajority('${st}')">⚡ Calculate Optimum Seats</button>
@@ -2388,7 +2393,13 @@
 
       // Restore previously computed optimizer result if present
       if (cfg.method === "CGPA" && lastOptimizedPlanByType[st]) {
-        setTimeout(() => renderOptimizerResultCard(st, lastOptimizedPlanByType[st]), 0);
+        setTimeout(() => {
+          const ceilingInp = document.getElementById(`opt-max-ceiling-${slug}`);
+          if (ceilingInp && lastOptimizedPlanByType[st].maxSeatCeiling) {
+            ceilingInp.value = lastOptimizedPlanByType[st].maxSeatCeiling;
+          }
+          renderOptimizerResultCard(st, lastOptimizedPlanByType[st]);
+        }, 0);
       }
     });
 
@@ -2474,7 +2485,7 @@
     renderAuditLogTable();
   }
 
-  /* --- OPTIMUM SEAT CAPACITY FINDER (1ST & 2ND CHOICE MAJORITY COVERAGE) --- */
+  /* --- OPTIMUM SEAT CAPACITY FINDER (1ST & 2ND CHOICE MAJORITY COVERAGE WITH MAX SEAT CEILING) --- */
   function evaluateTop2CoverageWithCaps(applicants, subjects, capsByCode) {
     const countMap = {};
     subjects.forEach(s => { countMap[s.code] = 0; });
@@ -2520,6 +2531,15 @@
 
     const slug = slugify(subjectType);
     const targetPct = parseInt(document.getElementById(`opt-majority-${slug}`).value) || 80;
+    const ceilingEl = document.getElementById(`opt-max-ceiling-${slug}`);
+    const maxSeatCeiling = parseInt(ceilingEl ? ceilingEl.value : 60);
+
+    if (isNaN(maxSeatCeiling) || maxSeatCeiling < 1) {
+      alert("Please enter a valid Max Allowed Seats per Subject (at least 1).");
+      if (ceilingEl) ceilingEl.focus();
+      return;
+    }
+
     const subjects = cfg.subjects || [];
     const totalStudentsInPool = Object.keys(d.students || {}).length;
 
@@ -2561,22 +2581,24 @@
       if (app.choices[1] && demand2[app.choices[1]] !== undefined) demand2[app.choices[1]]++;
     });
 
-    // Minimum floor of 10 seats (or proportional floor) so every subject remains viable
-    const baseMinFloor = Math.min(10, Math.ceil(totalStudentsInPool / Math.max(1, subjects.length)));
+    // Minimum floor of 10 seats (capped by maxSeatCeiling and proportional pool size)
+    const baseMinFloor = Math.min(10, maxSeatCeiling, Math.ceil(totalStudentsInPool / Math.max(1, subjects.length)));
     const caps = {};
     subjects.forEach(s => {
-      caps[s.code] = Math.max(1, baseMinFloor);
+      caps[s.code] = Math.min(maxSeatCeiling, Math.max(1, baseMinFloor));
     });
 
-    // Iteratively increment the seat cap of the most bottlenecked subject (highest unmet 1st/2nd choice demand)
+    // Iteratively increment the seat cap of the most bottlenecked subject up to maxSeatCeiling
     // until at least `requiredCount` (targetPct %) of applicants receive their 1st or 2nd choice
-    const maxPossibleCap = Math.max(totalStudentsInPool, applicants.length);
     let evalRes = evaluateTop2CoverageWithCaps(applicants, subjects, caps);
 
-    for (let iter = 0; iter < maxPossibleCap * subjects.length; iter++) {
+    for (let iter = 0; iter < maxSeatCeiling * subjects.length; iter++) {
       if (evalRes.top2Allotted >= requiredCount) break;
 
-      // Find which subject is blocking the highest-CGPA unallotted applicant's 1st or 2nd choice
+      // Stop if every subject has already reached maxSeatCeiling
+      const anyBelowCeiling = subjects.some(s => caps[s.code] < maxSeatCeiling);
+      if (!anyBelowCeiling) break;
+
       const tempCount = {};
       subjects.forEach(s => { tempCount[s.code] = 0; });
 
@@ -2585,7 +2607,7 @@
 
       const pass2Queue = [];
       applicants.forEach((app, rankIdx) => {
-        const weight = applicants.length - rankIdx; // Higher CGPA students carry higher priority weight
+        const weight = applicants.length - rankIdx;
         const c1 = app.choices[0];
         if (c1 && tempCount[c1] < caps[c1]) {
           tempCount[c1]++;
@@ -2604,11 +2626,11 @@
         }
       });
 
-      // Pick the subject with the highest blocked demand score (breaking ties by smaller current cap)
+      // Pick the subject still below maxSeatCeiling with the highest blocked demand score
       let bestCode = null;
       let bestScore = -1;
       subjects.forEach(s => {
-        if (caps[s.code] < maxPossibleCap) {
+        if (caps[s.code] < maxSeatCeiling) {
           const sc = blockedScore[s.code];
           if (sc > bestScore || (sc === bestScore && bestCode && caps[s.code] < caps[bestCode])) {
             bestScore = sc;
@@ -2618,11 +2640,16 @@
       });
 
       if (!bestCode || bestScore <= 0) {
-        // Fallback: increment smallest cap subject
-        let smallestCode = subjects[0].code;
+        // Fallback: increment smallest cap subject below maxSeatCeiling
+        let smallestCode = null;
         subjects.forEach(s => {
-          if (caps[s.code] < caps[smallestCode]) smallestCode = s.code;
+          if (caps[s.code] < maxSeatCeiling) {
+            if (!smallestCode || caps[s.code] < caps[smallestCode]) {
+              smallestCode = s.code;
+            }
+          }
         });
+        if (!smallestCode) break;
         caps[smallestCode]++;
       } else {
         caps[bestCode]++;
@@ -2632,10 +2659,13 @@
     }
 
     const achievedPct = ((evalRes.top2Allotted / applicants.length) * 100).toFixed(1);
+    const targetMet = evalRes.top2Allotted >= requiredCount;
 
     const plan = {
       targetPct,
       achievedPct,
+      targetMet,
+      maxSeatCeiling,
       totalApplicants: applicants.length,
       requiredCount,
       top2Allotted: evalRes.top2Allotted,
@@ -2669,18 +2699,20 @@
         <td>${r.currentMax}</td>
         <td>${r.demand1}</td>
         <td>${r.demand2}</td>
-        <td><span class="badge-active" style="font-size:0.84rem;">${r.optimumSeats} seats</span></td>
+        <td><span class="badge-active" style="font-size:0.84rem;">${r.optimumSeats} / ${plan.maxSeatCeiling} max</span></td>
       </tr>
     `).join('');
+
+    const statusBannerHtml = plan.targetMet
+      ? `<span style="color:var(--teal); font-weight:700;">✓ ${plan.achievedPct}% (${plan.top2Allotted} / ${plan.totalApplicants} applicants)</span> — Target ${plan.targetPct}% Achieved (Cap ≤ ${plan.maxSeatCeiling})`
+      : `<span style="color:var(--amber); font-weight:700;">⚠️ Max Possible: ${plan.achievedPct}% (${plan.top2Allotted} / ${plan.totalApplicants} applicants)</span> — Capped at ${plan.maxSeatCeiling} seats/subject (Increase ceiling to reach ${plan.targetPct}%)`;
 
     container.style.display = 'block';
     container.innerHTML = `
       <div style="padding:12px 14px; background:#ffffff; border:1px solid #c4b5fd; border-radius:8px; margin-bottom:10px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <span style="font-size:0.9rem; color:var(--navy);">
-            <strong>Achieved 1st &amp; 2nd Choice Coverage:</strong>
-            <span style="color:var(--teal); font-weight:700;">${plan.achievedPct}% (${plan.top2Allotted} / ${plan.totalApplicants} applicants)</span>
-            — Target: ${plan.targetPct}%
+            <strong>Achieved 1st &amp; 2nd Choice Coverage:</strong> ${statusBannerHtml}
           </span>
           <span class="badge-info">1st Choice: ${plan.choice1Allotted} | 2nd Choice: ${plan.choice2Allotted} | Sum of Seats: ${totalOptSeats}</span>
         </div>
@@ -2876,7 +2908,6 @@
       applicants.sort((a, b) => b.cgpa - a.cgpa);
 
       if (activeAllocMode === "CGPA_SERIAL") {
-        // Serial CGPA Allotment: Fill all available choices (1..5) for higher-CGPA student first
         applicants.forEach(app => {
           for (let cIdx = 0; cIdx < app.choices.length; cIdx++) {
             const desiredCode = app.choices[cIdx];
@@ -2888,7 +2919,6 @@
           }
         });
       } else {
-        // Pass-by-Pass CGPA Allotment: All 1st choices first, then 2nd choices, ..., 5th choices
         for (let passIdx = 0; passIdx < 5; passIdx++) {
           applicants.forEach(app => {
             if (allocated[app.sid]) return;
@@ -3195,7 +3225,6 @@
     }).catch(err => alert("Error undoing CGPA allocation: " + err.message));
   }
 
-  // NEW: Serial CGPA Allotment (Sort all students by CGPA descending; exhaust all choices 1..5 of higher CGPA student before moving to next student)
   function runCgpaSerialAllocation(subjectType) {
     const d = activeManagerData;
     const cfg = d.subjectConfigs[subjectType];
@@ -3232,11 +3261,8 @@
       return;
     }
 
-    // Sort all applicants strictly by CGPA descending (roster order breaks exact ties)
     applicants.sort((a, b) => b.cgpa - a.cgpa);
 
-    // For each student in descending CGPA order, try Choice 1, Choice 2, ..., Choice 5
-    // before moving to the next lower-CGPA student
     applicants.forEach(app => {
       for (let cIdx = 0; cIdx < app.choices.length; cIdx++) {
         const desiredCode = app.choices[cIdx];
