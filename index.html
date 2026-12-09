@@ -1270,6 +1270,27 @@
     return list;
   }
 
+  // Resolve which choice (Choice 1 to Choice 5) was allotted to a student for a subject type
+  function getAllottedChoiceLabel(d, sid, subjectType, allottedCode) {
+    if (!allottedCode || allottedCode === "Unallotted") return "-";
+    const cfg = d.subjectConfigs ? d.subjectConfigs[subjectType] : null;
+    if (!cfg || cfg.method !== "CGPA") {
+      return cfg ? cfg.method : "-";
+    }
+    const subData = (d.cgpaSubmissions && d.cgpaSubmissions[sid]) ? d.cgpaSubmissions[sid] : null;
+    const choiceObj = (subData && subData.choices && subData.choices[subjectType]) ? subData.choices[subjectType] : null;
+    if (!choiceObj) {
+      return "Not in Choices (Random)";
+    }
+    for (let idx = 1; idx <= 5; idx++) {
+      const val = choiceObj[`choice${idx}`];
+      if (val && String(val).trim().toUpperCase() === String(allottedCode).trim().toUpperCase()) {
+        return `Choice ${idx}`;
+      }
+    }
+    return "Not in Choices (Random)";
+  }
+
   function buildNormalizedChoiceSignature(choiceList, cgpaRaw) {
     const cleanChoices = (choiceList || []).map(c => String(c || "").trim()).filter(Boolean);
     const choicesStr = cleanChoices.map((c, idx) => `C${idx + 1}:${c}`).join(" | ");
@@ -2488,11 +2509,7 @@
     renderAuditLogTable();
   }
 
-  /* --- OPTIMUM SEAT CAPACITY FINDER:
-     1) Arrange students in descending CGPA order.
-     2) Top X% (60, 65, 70, 75, 80, 85, 90, 95) get Choice 1 or Choice 2 within fixed max ceiling.
-     3) Remaining students get Choice 1 to Choice 5 within fixed max ceiling.
-     4) Total seat count across subjects matches total student strength (`totalStudentsInPool`). --- */
+  /* --- OPTIMUM SEAT CAPACITY FINDER --- */
   function evaluateTopTierAndRemainingWithCaps(applicants, topXCount, subjects, capsByCode) {
     const countMap = {};
     subjects.forEach(s => { countMap[s.code] = 0; });
@@ -2505,7 +2522,6 @@
     let choice2Allotted = 0;
     let totalAllotted = 0;
 
-    // Step A: Top X% students in descending CGPA order — evaluate Choice 1 then Choice 2
     const topTierPass2 = [];
     topTier.forEach(app => {
       const c1 = app.choices[0];
@@ -2529,7 +2545,6 @@
       }
     });
 
-    // Step B: Remaining (100 - X)% students — evaluate Choice 1 through Choice 5
     const unallottedRem = [...remainingTier];
     for (let passIdx = 0; passIdx < 5; passIdx++) {
       for (let i = 0; i < unallottedRem.length; i++) {
@@ -2596,15 +2611,12 @@
       return;
     }
 
-    // 1. Arrange students in order of descending CGPA
     applicants.sort((a, b) => b.cgpa - a.cgpa);
 
-    // Top X% students count
     const topXCount = Math.ceil((targetPct / 100) * applicants.length);
     const topTier = applicants.slice(0, topXCount);
     const remainingTier = applicants.slice(topXCount);
 
-    // Count raw 1st & 2nd choice demand
     const demand1 = {};
     const demand2 = {};
     const totalDemandAllChoices = {};
@@ -2624,7 +2636,6 @@
       });
     });
 
-    // Minimum floor of 10 seats per subject (bounded by maxSeatCeiling and equal share of total strength)
     const equalShareFloor = Math.floor(totalStudentsInPool / Math.max(1, subjects.length));
     const baseFloor = Math.min(10, maxSeatCeiling, Math.max(1, equalShareFloor));
 
@@ -2633,7 +2644,6 @@
       caps[s.code] = baseFloor;
     });
 
-    // Phase 1: Ensure every student in Top X% gets Choice 1 or Choice 2 within maxSeatCeiling
     let evalRes = evaluateTopTierAndRemainingWithCaps(applicants, topXCount, subjects, caps);
 
     for (let iter = 0; iter < maxSeatCeiling * subjects.length; iter++) {
@@ -2641,7 +2651,6 @@
       const anyBelowCeiling = subjects.some(s => caps[s.code] < maxSeatCeiling);
       if (!anyBelowCeiling) break;
 
-      // Identify which subject is blocking the highest-CGPA student inside Top X% from getting Choice 1 or 2
       const tempCount = {};
       subjects.forEach(s => { tempCount[s.code] = 0; });
       const blockedScore = {};
@@ -2685,8 +2694,6 @@
       evalRes = evaluateTopTierAndRemainingWithCaps(applicants, topXCount, subjects, caps);
     }
 
-    // Phase 2: Accommodate remaining (100 - X)% students across Choice 1 to Choice 5 within maxSeatCeiling
-    // while keeping total seats <= totalStudentsInPool
     let currentSumSeats = Object.values(caps).reduce((a, b) => a + b, 0);
 
     for (let iter = 0; iter < maxSeatCeiling * subjects.length; iter++) {
@@ -2696,7 +2703,6 @@
       const anyBelowCeiling = subjects.some(s => caps[s.code] < maxSeatCeiling);
       if (!anyBelowCeiling) break;
 
-      // Score unmet Choice 1..5 demand among remaining tier students
       const remBlockedScore = {};
       subjects.forEach(s => { remBlockedScore[s.code] = 0; });
 
@@ -2730,12 +2736,9 @@
       evalRes = evaluateTopTierAndRemainingWithCaps(applicants, topXCount, subjects, caps);
     }
 
-    // Phase 3: Adjust seat totals so Sum of Optimum Seats matches Total Student Strength (`totalStudentsInPool`)
-    // (capped at `subjects.length * maxSeatCeiling` if ceiling restricts total capacity)
     const maxPossibleTotalSeats = subjects.length * maxSeatCeiling;
     const targetTotalSeats = Math.min(totalStudentsInPool, maxPossibleTotalSeats);
 
-    // If currentSumSeats > targetTotalSeats, trim excess unused seats from subjects with largest cap > 1
     while (currentSumSeats > targetTotalSeats) {
       let trimCode = null;
       let maxExcess = -Infinity;
@@ -2753,8 +2756,6 @@
       currentSumSeats--;
     }
 
-    // If currentSumSeats < targetTotalSeats, distribute remaining seats up to totalStudentsInPool
-    // (prioritizing subjects below 10 seats first, then highest demand / lowest cap below maxSeatCeiling)
     while (currentSumSeats < targetTotalSeats) {
       let growCode = null;
       let bestGrowScore = -Infinity;
@@ -2862,7 +2863,6 @@
     `;
   }
 
-  // Apply optimum seat values to inputs & save to Firebase WITHOUT running any allotment
   function applyOptimumSeatsOnly(subjectType) {
     const plan = lastOptimizedPlanByType[subjectType];
     if (!plan) return;
@@ -3574,7 +3574,7 @@
       ["Allocation Method:", allocModeUsed],
       ["Exported On:", new Date().toLocaleString()],
       [],
-      ["Sl No", "Class", "KTU ID", "Student Name", `CGPA (${cgpaSemLabel})`, "Allotted Course Code", "Allotted Subject Name", "Allocation Source", "First Selection Time"]
+      ["Sl No", "Class", "KTU ID", "Student Name", `CGPA (${cgpaSemLabel})`, "Allotted Course Code", "Allotted Subject Name", "Allotted Choice (1–5)", "Allocation Source", "First Selection Time"]
     ];
 
     studentEntries.forEach(([sid, sInfo], idx) => {
@@ -3582,6 +3582,7 @@
       const cgpaVal = (subData && subData.cgpa !== undefined && subData.cgpa !== null) ? subData.cgpa : "";
       const code = currentAllot[sid] || "Unallotted";
       const subObj = cfg.subjects.find(x => x.code === code);
+      const allottedChoiceStr = getAllottedChoiceLabel(d, sid, subjectType, code);
       const source = !currentAllot[sid] ? "-" : (autoFlags[sid] ? "Random Auto-Fill" : allocModeUsed);
       const firstTs = (subData && (subData.firstSubmittedAt || subData.submittedAt))
         || (d.firstSelectionTimes && d.firstSelectionTimes[sid])
@@ -3595,6 +3596,7 @@
         cgpaVal,
         code,
         subObj ? subObj.name : "-",
+        allottedChoiceStr,
         source,
         formatTimestamp(firstTs) || "-"
       ]);
@@ -3610,7 +3612,7 @@
     const ws = XLSX.utils.aoa_to_sheet(rows);
     ws['!cols'] = [
       { wch: 8 }, { wch: 10 }, { wch: 18 }, { wch: 32 },
-      { wch: 16 }, { wch: 22 }, { wch: 40 }, { wch: 20 }, { wch: 24 }
+      { wch: 16 }, { wch: 22 }, { wch: 40 }, { wch: 24 }, { wch: 20 }, { wch: 24 }
     ];
 
     const wb = XLSX.utils.book_new();
@@ -3638,7 +3640,7 @@
 
     const header = ["Sl No", "Class", "KTU ID", "Student Name", `CGPA (${cgpaSemLabel})`, "First Selection Time"];
     subjectTypes.forEach(st => {
-      header.push(`${st} - Course Code`, `${st} - Subject Name`);
+      header.push(`${st} - Course Code`, `${st} - Subject Name`, `${st} - Allotted Choice (1–5)`);
     });
     rows.push(header);
 
@@ -3655,7 +3657,8 @@
       subjectTypes.forEach(st => {
         const code = (d.allocations && d.allocations[st] && d.allocations[st][sid]) ? d.allocations[st][sid] : "Unallotted";
         const subObj = d.subjectConfigs[st].subjects.find(x => x.code === code);
-        r.push(code, subObj ? subObj.name : "-");
+        const allottedChoiceStr = getAllottedChoiceLabel(d, sid, st, code);
+        r.push(code, subObj ? subObj.name : "-", allottedChoiceStr);
       });
       rows.push(r);
     });
@@ -3690,7 +3693,6 @@
       const cfg = d.subjectConfigs[st];
       if (!cfg) return;
 
-      // Ensure plan is computed for CGPA subjects if user hasn't clicked Calculate yet
       if (cfg.method === "CGPA" && !lastOptimizedPlanByType[st]) {
         optimizeSubjectSeatsForMajority(st);
       }
@@ -3725,7 +3727,6 @@
         ]);
         rows.push([]);
       } else {
-        // Non-CGPA subjects in the token
         (cfg.subjects || []).forEach(sub => {
           rows.push([
             st,
@@ -3853,7 +3854,6 @@
           return;
         }
 
-        // Locate the table header row containing "KTU ID" and "CGPA"
         let headerRowIdx = -1;
         let ktuColIdx = -1;
         let cgpaColIdx = -1;
@@ -3881,7 +3881,6 @@
         const studentsMap = d.students || {};
         const subjectTypes = d.subjectTypes || Object.keys(d.subjectConfigs || {});
 
-        // Build lookup from normalized KTU ID -> studentId
         const ktuToSid = {};
         Object.entries(studentsMap).forEach(([sid, sInfo]) => {
           if (sInfo && sInfo.ktuId) {
@@ -3889,8 +3888,7 @@
           }
         });
 
-        // Map any Choice 1..5 columns present in the Excel header
-        const choiceColMap = []; // [{ colIdx, subjectType, choiceNum, validCodes }]
+        const choiceColMap = [];
         headerRow.forEach((colHeader, colIdx) => {
           const hText = String(colHeader || "").trim();
           subjectTypes.forEach(st => {
@@ -3930,7 +3928,6 @@
           if (!d.cgpaSubmissions) d.cgpaSubmissions = {};
           if (!d.cgpaSubmissions[sid]) d.cgpaSubmissions[sid] = {};
 
-          // 1. Parse and update CGPA if valid numeric value provided
           const rawCgpaCell = r[cgpaColIdx];
           if (rawCgpaCell !== undefined && rawCgpaCell !== null && String(rawCgpaCell).trim() !== "" && String(rawCgpaCell).trim() !== "-") {
             const parsedCgpa = parseFloat(rawCgpaCell);
@@ -3941,13 +3938,11 @@
             }
           }
 
-          // 2. Parse optional Choice 1..5 updates if modified in the sheet
           if (choiceColMap.length > 0) {
             const newChoicesBySt = {};
             choiceColMap.forEach(meta => {
               const cellRaw = String(r[meta.colIdx] || "").trim();
               if (!cellRaw || cellRaw === "-") return;
-              // Extract course code before " (" if formatted as "CE301 (Structural Analysis)"
               const codePart = cellRaw.split(" (")[0].trim().toUpperCase();
               if (meta.validCodes.has(codePart)) {
                 if (!newChoicesBySt[meta.subjectType]) newChoicesBySt[meta.subjectType] = {};
