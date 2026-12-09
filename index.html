@@ -57,7 +57,7 @@
 
     .container {
       width: 100%;
-      max-width: 1120px;
+      max-width: 1140px;
       background: var(--card-bg);
       padding: 0 0 36px 0;
       border-radius: 14px;
@@ -67,7 +67,6 @@
       overflow: hidden;
     }
 
-    /* Rich Navy & Cobalt Header */
     .portal-hero {
       background: linear-gradient(120deg, var(--navy) 0%, var(--navy-mid) 60%, var(--cobalt) 100%);
       padding: 32px 32px 26px 32px;
@@ -132,7 +131,6 @@
       justify-content: center;
     }
 
-    /* High-Contrast Solid Buttons (Always Visible) */
     .button-row button, .btn {
       flex: 1;
       padding: 13px 20px;
@@ -157,54 +155,26 @@
       transform: scale(0.99);
     }
 
-    .btn-primary {
-      background-color: var(--cobalt);
-    }
-    .btn-primary:hover {
-      background-color: var(--cobalt-hover);
-    }
+    .btn-primary { background-color: var(--cobalt); }
+    .btn-primary:hover { background-color: var(--cobalt-hover); }
 
-    .btn-indigo {
-      background-color: var(--indigo);
-    }
-    .btn-indigo:hover {
-      background-color: var(--indigo-hover);
-    }
+    .btn-indigo { background-color: var(--indigo); }
+    .btn-indigo:hover { background-color: var(--indigo-hover); }
 
-    .btn-navy {
-      background-color: var(--navy);
-    }
-    .btn-navy:hover {
-      background-color: var(--navy-mid);
-    }
+    .btn-navy { background-color: var(--navy); }
+    .btn-navy:hover { background-color: var(--navy-mid); }
 
-    .btn-danger {
-      background-color: var(--crimson);
-    }
-    .btn-danger:hover {
-      background-color: var(--crimson-hover);
-    }
+    .btn-danger { background-color: var(--crimson); }
+    .btn-danger:hover { background-color: var(--crimson-hover); }
 
-    .btn-success {
-      background-color: var(--teal);
-    }
-    .btn-success:hover {
-      background-color: var(--teal-hover);
-    }
+    .btn-success { background-color: var(--teal); }
+    .btn-success:hover { background-color: var(--teal-hover); }
 
-    .btn-warning {
-      background-color: var(--amber);
-    }
-    .btn-warning:hover {
-      background-color: var(--amber-hover);
-    }
+    .btn-warning { background-color: var(--amber); }
+    .btn-warning:hover { background-color: var(--amber-hover); }
 
-    .btn-secondary {
-      background-color: var(--slate-btn);
-    }
-    .btn-secondary:hover {
-      background-color: var(--slate-btn-hover);
-    }
+    .btn-secondary { background-color: var(--slate-btn); }
+    .btn-secondary:hover { background-color: var(--slate-btn-hover); }
 
     .view { display: none; }
     .active { display: block; }
@@ -395,6 +365,15 @@
       background: #f5f3ff;
       border: 1.5px solid #c4b5fd;
       border-left: 5px solid var(--indigo);
+      border-radius: 8px;
+    }
+
+    .pool-manager-box {
+      margin-top: 16px;
+      padding: 16px 18px;
+      background: #f0fdf4;
+      border: 1.5px solid #86efac;
+      border-left: 5px solid var(--teal);
       border-radius: 8px;
     }
 
@@ -641,6 +620,18 @@
       color: #92400e;
     }
 
+    .desirable-pill {
+      display: inline-block;
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin: 2px 4px 2px 0;
+    }
+
     @media (max-width: 640px) {
       .form-row {
         flex-direction: column;
@@ -710,7 +701,7 @@
       <div class="dashboard-grid">
         <div class="dashboard-card">
           <h3>1) Create Subject Allotment</h3>
-          <p>Configure subjects, upload student lists, set allocation methods &amp; generate token.</p>
+          <p>Configure subjects, upload student roll list with CGPA, set allocation methods &amp; generate token.</p>
           <button class="btn btn-primary" style="width:100%;" onclick="openCreateAllotmentView()">+ Create Allotment</button>
         </div>
 
@@ -722,7 +713,7 @@
 
         <div class="dashboard-card">
           <h3>3) Run / Manage Allocation</h3>
-          <p>Run/Undo CGPA &amp; Serial allotment, optimize max seats, bulk edit CGPA &amp; export Excel.</p>
+          <p>Run CGPA Allotment, Preference Pool Allotment, FCFS, Random Allotment &amp; export Excel.</p>
           <button class="btn btn-success" style="width:100%;" onclick="promptAndOpenAllocationManager()">Manage Allocation</button>
         </div>
 
@@ -775,7 +766,7 @@
       <div class="dashboard-grid">
         <div class="dashboard-card">
           <h3>1) Create Subject Allotment</h3>
-          <p>Configure electives/honours/minor, upload student lists &amp; generate token.</p>
+          <p>Configure electives/honours/minor, upload student roll list with CGPA &amp; generate token.</p>
           <button class="btn btn-primary" style="width:100%;" onclick="openCreateAllotmentView()">+ Create Allotment</button>
         </div>
 
@@ -787,7 +778,7 @@
 
         <div class="dashboard-card">
           <h3>3) Run / Manage Allocation</h3>
-          <p>Run/Undo CGPA &amp; Serial allotment, optimize max seats, bulk edit CGPA &amp; export Excel.</p>
+          <p>Run CGPA Allotment, Preference Pool Allotment, FCFS, Random Allotment &amp; export Excel.</p>
           <button class="btn btn-success" style="width:100%;" onclick="promptAndOpenAllocationManager()">Manage Allocation</button>
         </div>
 
@@ -893,9 +884,9 @@
         </div>
       </div>
 
-      <!-- STEP 3: STUDENT CLASSES, STRENGTH & STUDENT EXCEL -->
+      <!-- STEP 3: STUDENT CLASSES, STRENGTH & STUDENT EXCEL (WITH CGPA) -->
       <div class="panel-box">
-        <div class="step-header">Step 3: Select Student Classes, Strength &amp; Upload Student Roster</div>
+        <div class="step-header">Step 3: Select Student Classes, Strength &amp; Upload Student Roster (with CGPA)</div>
         <label>Select Class(es) for this Allotment (Multiple selections allowed):</label>
         <div class="checkbox-grid" id="class-checkboxes"></div>
 
@@ -906,12 +897,12 @@
         </div>
 
         <div class="excel-box" id="student-excel-box" style="display:none;">
-          <label style="color: var(--teal); font-weight: 700;">Student Roster Excel Template &amp; Upload</label>
+          <label style="color: var(--teal); font-weight: 700;">Student Roster &amp; CGPA Excel Template &amp; Upload</label>
           <p class="field-note">
-            Download the template (pre-filled with current students if modifying a token), enter or update <strong>Student Name</strong> and <strong>KTU ID</strong> in exact roll order, and upload the file.
+            Download the template, enter <strong>Student Name</strong>, <strong>KTU ID</strong>, and official <strong>CGPA</strong> in exact roll order, and upload the file. Students do not enter CGPA manually.
           </p>
           <div class="excel-actions-flex">
-            <button type="button" class="btn btn-success" style="flex:unset; padding:10px 18px; font-size:13.5px;" onclick="downloadStudentExcelTemplate()">Download Student Template (.xlsx)</button>
+            <button type="button" class="btn btn-success" style="flex:unset; padding:10px 18px; font-size:13.5px;" onclick="downloadStudentExcelTemplate()">Download Student + CGPA Template (.xlsx)</button>
             <input type="file" id="student-excel-input" accept=".xlsx, .xls" style="display:none;" onchange="handleStudentExcelUpload(event)">
             <button type="button" class="btn btn-primary" style="flex:unset; padding:10px 18px; font-size:13.5px;" onclick="document.getElementById('student-excel-input').click()">Upload Filled Students</button>
           </div>
@@ -919,13 +910,14 @@
         </div>
       </div>
 
-      <!-- STEP 4: METHOD OF STUDENT ALLOCATION -->
+      <!-- STEP 4: METHOD OF STUDENT ALLOCATION (4 METHODS) -->
       <div class="panel-box" id="step4-methods-panel" style="display:none;">
         <div class="step-header">Step 4: Method of Student Allocation (Per Subject Type)</div>
         <p class="field-note" style="margin-bottom:14px;">
-          <strong>Random Allocation:</strong> Immediately distributes uploaded students across subjects, prioritizing smallest subjects to fill a minimum of 10 seats in every subject before balancing up to max capacity.<br>
-          <strong>First Come - First Served:</strong> Students log in with the token and claim live open slots (subjects freeze when full; students may switch choices).<br>
-          <strong>CGPA:</strong> Students log in with the token, enter their CGPA up to the specified semester, and submit up to 5 subject choices (1st to 5th) with live preview of probable allotment before final submission.
+          <strong>1) CGPA Allotment:</strong> Students rank up to 5 choices. Faculty arranges students in descending CGPA order and fills all available choices of each higher-CGPA student before moving to the next student.<br>
+          <strong>2) First Come - First Served:</strong> Students log in with the token and claim live open slots (subjects freeze when full; students may switch choices).<br>
+          <strong>3) Random Allotment:</strong> Distributes uploaded students across subjects, prioritizing smallest subjects to fill a minimum of 10 seats in every subject.<br>
+          <strong>4) Allotment from Preference Subject Pool:</strong> Students select <strong>Two of the least desirable subjects</strong> and confirm they are ready to learn any of the remaining subjects. Faculty fills subjects sequentially from lowest interest to highest interest using <strong>ascending CGPA</strong> order.
         </p>
         <div id="allocation-methods-container"></div>
       </div>
@@ -954,7 +946,7 @@
 
       <div class="panel-box">
         <div class="step-header">
-          <span>Complete Student Roster, Bulk CGPA Editor &amp; Option Reset (Exact Uploaded Order)</span>
+          <span>Complete Student Roster, CGPA Editor &amp; Option Reset (Exact Uploaded Order)</span>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn btn-success" style="flex:unset; padding:8px 14px; font-size:12.5px;" onclick="downloadStudentChoicesExcel()">📥 Download Choices &amp; CGPA Excel</button>
             <input type="file" id="bulk-cgpa-choices-upload-input" accept=".xlsx, .xls" style="display:none;" onchange="handleBulkStudentChoicesCgpaUpload(event)">
@@ -963,7 +955,7 @@
           </div>
         </div>
         <p class="field-note" style="margin-bottom:10px;">
-          • Download <strong>Choices &amp; CGPA Excel</strong>, update student CGPAs (or choices) in bulk in Excel, and click <strong>Re-Upload Modified CGPA / Choices</strong> to update all records at once.<br>
+          • Download <strong>Choices &amp; CGPA Excel</strong>, update student CGPAs in bulk in Excel, and click <strong>Re-Upload Modified CGPA / Choices</strong> to update all records at once.<br>
           • Students with <strong>0</strong> or missing CGPA are highlighted in amber. Click <strong>Reset Options</strong> on any student row to clear their entries.
         </p>
         <div class="table-wrapper">
@@ -1042,13 +1034,14 @@
       <h2>Student Subject Selection</h2>
 
       <div class="student-details-card">
-        <p><strong>Token:</strong> <span id="stud-portal-token" style="color:var(--cobalt); font-weight:700;">-</span> &nbsp;|&nbsp; <strong>Department:</strong> <span id="stud-portal-dept">-</span> (<span id="stud-portal-sem">-</span>) &nbsp;|&nbsp; <strong>CGPA Required:</strong> <span id="stud-portal-cgpa-upto" style="color:var(--navy); font-weight:700;">-</span></p>
+        <p><strong>Token:</strong> <span id="stud-portal-token" style="color:var(--cobalt); font-weight:700;">-</span> &nbsp;|&nbsp; <strong>Department:</strong> <span id="stud-portal-dept">-</span> (<span id="stud-portal-sem">-</span>) &nbsp;|&nbsp; <strong>CGPA Cutoff:</strong> <span id="stud-portal-cgpa-upto" style="color:var(--navy); font-weight:700;">-</span></p>
         <div class="form-group" style="margin-top: 14px; margin-bottom: 0;">
           <label>Select Your Name &amp; KTU ID from the Student Pool:</label>
           <select id="student-identity-select" onchange="onStudentIdentitySelected()">
             <option value="">-- Choose Your Name / KTU ID --</option>
           </select>
         </div>
+        <p id="student-recorded-cgpa-display" style="margin-top:10px; display:none; color:var(--navy);"></p>
       </div>
 
       <div id="student-action-area" style="display:none;"></div>
@@ -1076,7 +1069,7 @@
   firebase.initializeApp(firebaseConfig);
   const db = firebase.database();
 
-  // SHA-256 Helper (HTTPS WebCrypto with pure-JS fallback for file://)
+  // SHA-256 Helper
   async function sha256(ascii) {
     if (window.crypto && window.crypto.subtle) {
       const msgBuffer = new TextEncoder().encode(ascii);
@@ -1186,16 +1179,8 @@
   ];
 
   const WORD_ORDINALS = [
-    "First",
-    "Second",
-    "Third",
-    "Fourth",
-    "Fifth",
-    "Sixth",
-    "Seventh",
-    "Eighth",
-    "Ninth",
-    "Tenth"
+    "First", "Second", "Third", "Fourth", "Fifth",
+    "Sixth", "Seventh", "Eighth", "Ninth", "Tenth"
   ];
 
   function getOrdinalWord(num) {
@@ -1203,6 +1188,14 @@
       return WORD_ORDINALS[num - 1];
     }
     return `${num}th`;
+  }
+
+  function getMethodDisplayName(method) {
+    if (method === "CGPA") return "CGPA Allotment";
+    if (method === "FCFS") return "First Come - First Served";
+    if (method === "RANDOM") return "Random Allotment";
+    if (method === "PREF_POOL") return "Allotment from Preference Subject Pool";
+    return method || "-";
   }
 
   let currentStaffRole = "FACULTY";
@@ -1258,6 +1251,21 @@
     return entries;
   }
 
+  // Helper to get a student's official faculty-uploaded CGPA (with fallback to cgpaSubmissions)
+  function getStudentCgpa(d, sid) {
+    const sInfo = (d.students && d.students[sid]) ? d.students[sid] : null;
+    if (sInfo && sInfo.cgpa !== undefined && sInfo.cgpa !== null && sInfo.cgpa !== "") {
+      const val = parseFloat(sInfo.cgpa);
+      if (!isNaN(val)) return val;
+    }
+    const subData = (d.cgpaSubmissions && d.cgpaSubmissions[sid]) ? d.cgpaSubmissions[sid] : null;
+    if (subData && subData.cgpa !== undefined && subData.cgpa !== null && subData.cgpa !== "") {
+      const val = parseFloat(subData.cgpa);
+      if (!isNaN(val)) return val;
+    }
+    return 0;
+  }
+
   function getStudentChoiceList(choiceObj) {
     if (!choiceObj) return [];
     const list = [];
@@ -1270,13 +1278,70 @@
     return list;
   }
 
-  // Resolve which choice (Choice 1 to Choice 5) was allotted to a student for a subject type
+  // Compute initial desirability ranking for PREF_POOL from initial student desirable pools
+  // Remains fixed across all sequential allocation steps
+  function computeInitialPoolDesirabilityRanking(d, subjectType) {
+    const cfg = d.subjectConfigs ? d.subjectConfigs[subjectType] : null;
+    if (!cfg) return [];
+    const subjects = cfg.subjects || [];
+    const poolSubmissions = (d.prefPoolSubmissions && d.prefPoolSubmissions[subjectType])
+      ? d.prefPoolSubmissions[subjectType]
+      : {};
+
+    const interestCountByCode = {};
+    subjects.forEach(s => { interestCountByCode[s.code] = 0; });
+
+    Object.entries(poolSubmissions).forEach(([sid, entry]) => {
+      if (!d.students || !d.students[sid]) return;
+      if (!entry || !entry.agreedToLearnRemaining) return;
+      const desirableCodes = Array.isArray(entry.desirableCodes) ? entry.desirableCodes : [];
+      desirableCodes.forEach(code => {
+        if (interestCountByCode[code] !== undefined) {
+          interestCountByCode[code]++;
+        }
+      });
+    });
+
+    // Arrange subjects in ascending order of initial student interest (least desirable first)
+    const ranked = subjects.map((sub, origIdx) => ({
+      code: sub.code,
+      name: sub.name,
+      origIdx: origIdx,
+      initialInterestCount: interestCountByCode[sub.code] || 0,
+      maxStudents: sub.maxStudents
+    }));
+
+    ranked.sort((a, b) => {
+      if (a.initialInterestCount !== b.initialInterestCount) {
+        return a.initialInterestCount - b.initialInterestCount;
+      }
+      return a.origIdx - b.origIdx;
+    });
+
+    return ranked.map((item, rankIdx) => ({
+      ...item,
+      desirabilityRank: rankIdx + 1 // 1 = Least Desirable Subject
+    }));
+  }
+
   function getAllottedChoiceLabel(d, sid, subjectType, allottedCode) {
     if (!allottedCode || allottedCode === "Unallotted") return "-";
     const cfg = d.subjectConfigs ? d.subjectConfigs[subjectType] : null;
-    if (!cfg || cfg.method !== "CGPA") {
-      return cfg ? cfg.method : "-";
+    if (!cfg) return "-";
+
+    if (cfg.method === "PREF_POOL") {
+      const poolSub = (d.prefPoolSubmissions && d.prefPoolSubmissions[subjectType])
+        ? d.prefPoolSubmissions[subjectType][sid]
+        : null;
+      if (!poolSub) return "Pool (Unconfirmed)";
+      const desList = Array.isArray(poolSub.desirableCodes) ? poolSub.desirableCodes : [];
+      return desList.includes(allottedCode) ? "From Desirable Pool" : "Outside Pool";
     }
+
+    if (cfg.method !== "CGPA") {
+      return getMethodDisplayName(cfg.method);
+    }
+
     const subData = (d.cgpaSubmissions && d.cgpaSubmissions[sid]) ? d.cgpaSubmissions[sid] : null;
     const choiceObj = (subData && subData.choices && subData.choices[subjectType]) ? subData.choices[subjectType] : null;
     if (!choiceObj) {
@@ -1354,6 +1419,7 @@
     Object.entries(submissions).forEach(([sid, subData]) => {
       if (!subData) return;
       const sInfo = studentsMap[sid] || {};
+      const studentCgpa = getStudentCgpa(d, sid);
       const firstTs = subData.firstSubmittedAt || subData.submittedAt || firstTimes[sid] || null;
       const updatedTs = subData.updatedAt || null;
 
@@ -1361,7 +1427,7 @@
         Object.entries(subData.choices).forEach(([st, chObj]) => {
           const cList = getStudentChoiceList(chObj);
           if (cList.length === 0) return;
-          const sig = buildNormalizedChoiceSignature(cList, subData.cgpa);
+          const sig = buildNormalizedChoiceSignature(cList, studentCgpa);
 
           if (firstTs && !loggedKeys.has(`${sid}__${st}__${firstTs}`)) {
             combined.push({
@@ -1704,7 +1770,7 @@
 
         if (cEl) cEl.value = subs.length || 1;
         if (mEl) mEl.value = cfg.maxStudents || 60;
-        if (aEl) aEl.value = cfg.method || "FCFS";
+        if (aEl) aEl.value = cfg.method || "CGPA";
 
         uploadedSubjectsByType[st] = subs.map(s => ({ code: s.code, name: s.name }));
         totalLoadedSubs += subs.length;
@@ -1732,10 +1798,11 @@
         slNo: sInfo.slNo || (idx + 1),
         name: sInfo.name,
         ktuId: sInfo.ktuId,
-        className: sInfo.className
+        className: sInfo.className,
+        cgpa: getStudentCgpa(d, sid)
       }));
       document.getElementById('student-upload-status').innerText =
-        `Loaded ${uploadedStudentsList.length} existing student(s). Download template to edit or upload a replacement Excel.`;
+        `Loaded ${uploadedStudentsList.length} existing student(s) with CGPAs. Download template to edit or upload a replacement Excel.`;
 
       showView('create-allotment-view');
     }).catch(err => alert("Error loading token for editing: " + err.message));
@@ -1787,7 +1854,7 @@
       const slug = slugify(st);
       const choicesVal = prevChoices[st] || 5;
       const maxVal = prevMax[st] || 60;
-      const methodVal = prevMethods[st] || "FCFS";
+      const methodVal = prevMethods[st] || "CGPA";
 
       const row = document.createElement('div');
       row.className = 'subject-type-block';
@@ -1814,9 +1881,10 @@
         <div class="form-group" style="margin-bottom:0;">
           <label>${st} — Allocation Method:</label>
           <select id="method_${slug}">
-            <option value="RANDOM" ${methodVal === 'RANDOM' ? 'selected' : ''}>Random Allocation (Min 10 Seats Priority)</option>
+            <option value="CGPA" ${methodVal === 'CGPA' ? 'selected' : ''}>CGPA Allotment (Descending CGPA — All Choices/Student)</option>
             <option value="FCFS" ${methodVal === 'FCFS' ? 'selected' : ''}>First Come - First Served</option>
-            <option value="CGPA" ${methodVal === 'CGPA' ? 'selected' : ''}>CGPA (Up to 5 Choices)</option>
+            <option value="RANDOM" ${methodVal === 'RANDOM' ? 'selected' : ''}>Random Allotment (Min 10 Seats Priority)</option>
+            <option value="PREF_POOL" ${methodVal === 'PREF_POOL' ? 'selected' : ''}>Allotment from Preference Subject Pool</option>
           </select>
         </div>
       `;
@@ -1953,7 +2021,7 @@
     reader.readAsArrayBuffer(file);
   }
 
-  /* --- 6. STUDENT EXCEL TEMPLATE DOWNLOAD & UPLOAD --- */
+  /* --- 6. STUDENT + CGPA EXCEL TEMPLATE DOWNLOAD & UPLOAD --- */
   function downloadStudentExcelTemplate() {
     const classes = getSelectedClasses();
     if (classes.length === 0) {
@@ -1961,6 +2029,7 @@
       return;
     }
 
+    const cgpaSem = document.getElementById('alloc-cgpa-upto-sem').value || "S5";
     const wb = XLSX.utils.book_new();
     classes.forEach(cls => {
       const strengthEl = document.getElementById(`strength_${cls}`);
@@ -1972,23 +2041,30 @@
       );
 
       const rows = [
-        ["Class", "Sl No", "Student Name", "KTU ID"]
+        ["Class", "Sl No", "Student Name", "KTU ID", `CGPA (Up to ${cgpaSem})`]
       ];
       for (let i = 1; i <= strength; i++) {
         const prev = existingInClass[i - 1];
-        rows.push([cls, i, prev ? prev.name : "", prev ? prev.ktuId : ""]);
+        rows.push([
+          cls,
+          i,
+          prev ? prev.name : "",
+          prev ? prev.ktuId : "",
+          (prev && prev.cgpa !== undefined && prev.cgpa !== null && prev.cgpa > 0) ? prev.cgpa : ""
+        ]);
       }
       const ws = XLSX.utils.aoa_to_sheet(rows);
       ws['!cols'] = [
         { wch: 12 },
         { wch: 10 },
-        { wch: 36 },
-        { wch: 20 }
+        { wch: 34 },
+        { wch: 20 },
+        { wch: 18 }
       ];
       XLSX.utils.book_append_sheet(wb, ws, cls);
     });
 
-    XLSX.writeFile(wb, `Students_Template_${classes.join("_")}.xlsx`);
+    XLSX.writeFile(wb, `Students_CGPA_Template_${classes.join("_")}.xlsx`);
   }
 
   function handleStudentExcelUpload(event) {
@@ -2004,6 +2080,7 @@
         const students = [];
         const seenIds = new Set();
         let seqOrder = 1;
+        let cgpaFoundCount = 0;
 
         wb.SheetNames.forEach(sheetName => {
           const ws = wb.Sheets[sheetName];
@@ -2018,6 +2095,7 @@
             const slVal = parseInt(r[1]) || i;
             const name = String(r[2] || "").trim();
             const ktuId = String(r[3] || "").trim().toUpperCase();
+            const rawCgpa = r[4];
 
             if (!name && !ktuId) continue;
 
@@ -2025,13 +2103,23 @@
             if (seenIds.has(safeKey)) continue;
             seenIds.add(safeKey);
 
+            let parsedCgpa = 0;
+            if (rawCgpa !== undefined && rawCgpa !== null && String(rawCgpa).trim() !== "") {
+              const num = parseFloat(rawCgpa);
+              if (!isNaN(num) && num >= 0 && num <= 10) {
+                parsedCgpa = num;
+                if (num > 0) cgpaFoundCount++;
+              }
+            }
+
             students.push({
               id: safeKey,
               order: seqOrder++,
               slNo: slVal,
               name: name || `Student ${i}`,
               ktuId: ktuId || `ID-${i}`,
-              className: cls
+              className: cls,
+              cgpa: parsedCgpa
             });
           }
         });
@@ -2042,8 +2130,9 @@
         }
 
         uploadedStudentsList = students;
-        document.getElementById('student-upload-status').innerText = `Uploaded ${students.length} students in exact entered order from "${file.name}".`;
-        alert(`Successfully imported ${students.length} students!`);
+        document.getElementById('student-upload-status').innerText =
+          `Uploaded ${students.length} students (${cgpaFoundCount} with CGPA values) in exact entered order from "${file.name}".`;
+        alert(`Successfully imported ${students.length} students (${cgpaFoundCount} with CGPA)!`);
       } catch (err) {
         alert("Error reading Student Excel: " + err.message);
       } finally {
@@ -2053,7 +2142,7 @@
     reader.readAsArrayBuffer(file);
   }
 
-  /* --- 7. RANDOM ALLOTMENT PRIORITY HELPER (FILL SMALLEST TO GET MIN 10 SEATS FIRST) --- */
+  /* --- 7. RANDOM ALLOTMENT PRIORITY HELPER --- */
   function pickPrioritySubjectIndex(counts, subjectsList, minThreshold = 10) {
     let bestIdx = -1;
     let lowestCount = Infinity;
@@ -2140,25 +2229,31 @@
       classStrengths[cls] = Math.max(1, parseInt(el ? el.value : 65) || 65);
     });
 
+    const isModifying = Boolean(editingTokenCode && editingExistingTokenData);
+    const prevAllocs = isModifying ? (editingExistingTokenData.allocations || {}) : {};
+    const prevAuto = isModifying ? (editingExistingTokenData.autoAssigned || {}) : {};
+    const prevCgpa = isModifying ? (editingExistingTokenData.cgpaSubmissions || {}) : {};
+    const prevPrefPool = isModifying ? (editingExistingTokenData.prefPoolSubmissions || {}) : {};
+    const prevFirstTimes = isModifying ? (editingExistingTokenData.firstSelectionTimes || {}) : {};
+    const prevLogs = isModifying ? (editingExistingTokenData.activityLogs || {}) : {};
+
     const studentsMap = {};
     const allStudentIds = [];
     uploadedStudentsList.forEach((s, idx) => {
+      const cgpaVal = (s.cgpa !== undefined && s.cgpa !== null && !isNaN(parseFloat(s.cgpa)))
+        ? parseFloat(s.cgpa)
+        : (isModifying ? getStudentCgpa(editingExistingTokenData, s.id) : 0);
+
       studentsMap[s.id] = {
         order: s.order || (idx + 1),
         slNo: s.slNo || (idx + 1),
         name: s.name,
         ktuId: s.ktuId,
-        className: s.className
+        className: s.className,
+        cgpa: cgpaVal
       };
       allStudentIds.push(s.id);
     });
-
-    const isModifying = Boolean(editingTokenCode && editingExistingTokenData);
-    const prevAllocs = isModifying ? (editingExistingTokenData.allocations || {}) : {};
-    const prevAuto = isModifying ? (editingExistingTokenData.autoAssigned || {}) : {};
-    const prevCgpa = isModifying ? (editingExistingTokenData.cgpaSubmissions || {}) : {};
-    const prevFirstTimes = isModifying ? (editingExistingTokenData.firstSelectionTimes || {}) : {};
-    const prevLogs = isModifying ? (editingExistingTokenData.activityLogs || {}) : {};
 
     const subjectConfigs = {};
     const allocationsData = {};
@@ -2203,10 +2298,22 @@
     });
 
     const retainedCgpa = {};
+    const retainedPrefPool = {};
     const retainedFirstTimes = {};
     if (isModifying) {
       Object.entries(prevCgpa).forEach(([sid, subObj]) => {
-        if (studentsMap[sid]) retainedCgpa[sid] = subObj;
+        if (studentsMap[sid]) {
+          retainedCgpa[sid] = {
+            ...subObj,
+            cgpa: studentsMap[sid].cgpa
+          };
+        }
+      });
+      Object.entries(prevPrefPool).forEach(([st, stMap]) => {
+        retainedPrefPool[st] = {};
+        Object.entries(stMap || {}).forEach(([sid, entry]) => {
+          if (studentsMap[sid]) retainedPrefPool[st][sid] = entry;
+        });
       });
       Object.entries(prevFirstTimes).forEach(([sid, ts]) => {
         if (studentsMap[sid]) retainedFirstTimes[sid] = ts;
@@ -2228,6 +2335,7 @@
       allocations: allocationsData,
       autoAssigned: autoAssignedData,
       cgpaSubmissions: retainedCgpa,
+      prefPoolSubmissions: retainedPrefPool,
       firstSelectionTimes: retainedFirstTimes,
       activityLogs: prevLogs,
       disabled: isModifying ? Boolean(editingExistingTokenData.disabled) : false,
@@ -2299,7 +2407,6 @@
       const allottedCount = Object.keys(currentAllot).length;
       const autoFlags = (d.autoAssigned && d.autoAssigned[st]) ? d.autoAssigned[st] : {};
       const autoCount = Object.keys(autoFlags).filter(sid => currentAllot[sid]).length;
-      const allocModeUsed = (d.allocationModeUsed && d.allocationModeUsed[st]) ? d.allocationModeUsed[st] : "";
 
       const countByCode = {};
       cfg.subjects.forEach(sub => countByCode[sub.code] = 0);
@@ -2332,14 +2439,10 @@
 
       let actionBtns = '';
       if (cfg.method === "CGPA") {
-        actionBtns += `<button class="btn btn-primary" style="flex:unset; padding:9px 15px; font-size:13px;" onclick="runCgpaAllocation('${st}')">Run CGPA Allotment (${cgpaAppliedCount} applied)</button>`;
-        if (allottedCount > 0 && allocModeUsed !== "CGPA_SERIAL") {
-          actionBtns += `<button class="btn btn-danger" style="flex:unset; padding:9px 15px; font-size:13px;" onclick="undoCgpaAllocation('${st}')">↩️ Undo CGPA Allotment (${allottedCount})</button>`;
-        }
-
-        actionBtns += `<button class="btn btn-indigo" style="flex:unset; padding:9px 15px; font-size:13px;" onclick="runCgpaSerialAllocation('${st}')">🎯 Run CGPA Serial Allotment (All Choices/Student)</button>`;
-        if (allottedCount > 0 && allocModeUsed === "CGPA_SERIAL") {
-          actionBtns += `<button class="btn btn-danger" style="flex:unset; padding:9px 15px; font-size:13px;" onclick="undoCgpaSerialAllocation('${st}')">↩️ Undo CGPA Serial Allotment (${allottedCount})</button>`;
+        // Single Descending CGPA Allotment (All Choices per Student in Descending CGPA Order) + Undo
+        actionBtns += `<button class="btn btn-primary" style="flex:unset; padding:9px 15px; font-size:13px;" onclick="runCgpaAllotment('${st}')">🎯 Run CGPA Allotment (${cgpaAppliedCount} applied)</button>`;
+        if (allottedCount > 0) {
+          actionBtns += `<button class="btn btn-danger" style="flex:unset; padding:9px 15px; font-size:13px;" onclick="undoCgpaAllotment('${st}')">↩️ Undo CGPA Allotment (${allottedCount})</button>`;
         }
       }
       actionBtns += `<button class="btn btn-success" style="flex:unset; padding:9px 15px; font-size:13px;" onclick="reviseMaxSeatsAndRecalculate('${st}')">🔄 Revise Max Seats &amp; Recalculate</button>`;
@@ -2349,11 +2452,12 @@
       }
       actionBtns += `<button class="btn btn-navy" style="flex:unset; padding:9px 15px; font-size:13px;" onclick="downloadSingleSubjectTypeExcel('${st}')">Download ${st} Excel</button>`;
 
-      // Seat Capacity Optimizer UI (Top X% descending CGPA gets Choice 1 or 2; total seats = total student strength)
-      let optimizerSectionHtml = '';
+      // Extra UI section per method
+      let methodExtraSectionHtml = '';
+
       if (cfg.method === "CGPA") {
         const defaultMaxCap = cfg.subjects.length > 0 ? cfg.subjects[0].maxStudents : 60;
-        optimizerSectionHtml = `
+        methodExtraSectionHtml = `
           <div class="optimizer-box">
             <strong style="color:var(--navy); font-size:0.95rem;">📐 Optimum Seat Capacity Finder (Top X% Descending CGPA → Choice 1 or 2)</strong>
             <p class="field-note" style="margin-top:4px;">
@@ -2384,21 +2488,100 @@
             <div id="opt-result-container-${slug}" style="margin-top:14px; display:none;"></div>
           </div>
         `;
-      }
+      } else if (cfg.method === "PREF_POOL") {
+        // Build Preference Subject Pool Sequential Ascending-CGPA Allotment Panel
+        const rankedSubjects = computeInitialPoolDesirabilityRanking(d, st);
+        const confirmedStudentsCount = Object.entries((d.prefPoolSubmissions && d.prefPoolSubmissions[st]) || {})
+          .filter(([sid, e]) => d.students && d.students[sid] && e && e.agreedToLearnRemaining).length;
 
-      const modeTagHtml = allocModeUsed === "CGPA_SERIAL"
-        ? `<span class="badge-warning-soft" style="margin-left:6px;">Active: Serial CGPA Allotment</span>`
-        : (allocModeUsed === "CGPA_PASS" ? `<span class="badge-active" style="margin-left:6px;">Active: Pass-by-Pass CGPA Allotment</span>` : "");
+        const savedPoolQuotas = (d.prefPoolQuotas && d.prefPoolQuotas[st]) ? d.prefPoolQuotas[st] : {};
+        const totalPoolStudents = studentEntries.length;
+
+        let poolRankRowsHtml = rankedSubjects.map((item, idx) => {
+          const isLastSubject = idx === rankedSubjects.length - 1;
+          const currentFilled = countByCode[item.code] || 0;
+          const eligibleUnallotted = Object.entries((d.prefPoolSubmissions && d.prefPoolSubmissions[st]) || {})
+            .filter(([sid, e]) => d.students && d.students[sid] && !currentAllot[sid] && e && e.agreedToLearnRemaining && Array.isArray(e.desirableCodes) && e.desirableCodes.includes(item.code))
+            .length;
+
+          const defaultX = savedPoolQuotas[item.code] !== undefined
+            ? savedPoolQuotas[item.code]
+            : Math.min(10, item.maxStudents);
+
+          let strengthControlHtml = '';
+          let stepActionHtml = '';
+
+          if (isLastSubject) {
+            strengthControlHtml = `<span id="pool-final-auto-count-${slug}" class="badge-info" style="font-size:0.84rem;">Auto-Calculated Remaining</span>`;
+            stepActionHtml = `<button type="button" class="btn btn-success" style="padding:7px 14px; font-size:12.5px;" onclick="fillFinalPrefPoolSubject('${st}', '${item.code}')">✅ Fill Final Subject (Remaining Students)</button>`;
+          } else {
+            strengthControlHtml = `
+              <input type="number" min="1" max="${totalPoolStudents}"
+                class="max-seat-inline-input pool-quota-input-${slug}"
+                data-sub-code="${item.code}"
+                value="${defaultX}"
+                oninput="recalculateFinalPoolSubjectCount('${st}')">
+            `;
+            stepActionHtml = `<button type="button" class="btn btn-indigo" style="padding:7px 14px; font-size:12.5px;" onclick="fillNextPrefPoolSubjectStep('${st}', '${item.code}')">⬆️ Fill X Students (Ascending CGPA)</button>`;
+          }
+
+          return `
+            <tr>
+              <td><span class="${idx === 0 ? 'badge-disabled' : (isLastSubject ? 'badge-active' : 'badge-warning-soft')}">#${item.desirabilityRank} ${idx === 0 ? '(Least Desirable)' : (isLastSubject ? '(Most Desirable — Final)' : '')}</span></td>
+              <td><strong>${item.code}</strong></td>
+              <td>${item.name}</td>
+              <td><strong>${item.initialInterestCount}</strong> student(s)</td>
+              <td>${eligibleUnallotted} unallotted in pool</td>
+              <td>${strengthControlHtml}</td>
+              <td><strong>${currentFilled}</strong></td>
+              <td>${stepActionHtml}</td>
+            </tr>
+          `;
+        }).join('');
+
+        methodExtraSectionHtml = `
+          <div class="pool-manager-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <strong style="color:var(--navy); font-size:0.96rem;">🎯 Preference Subject Pool — Sequential Ascending-CGPA Allotment</strong>
+              <span class="badge-info">Confirmed Pool Submissions: ${confirmedStudentsCount} / ${totalPoolStudents}</span>
+            </div>
+            <p class="field-note" style="margin-top:5px;">
+              Subjects below are locked in <strong>initial desirability order</strong> (from <strong>#1 Least Desirable</strong> to <strong>Most Desirable</strong>) based on initial student interest counts:<br>
+              1. Specify required student strength <strong>X</strong> (e.g., 8, 9, 10, 11, 12, 13, 14, 15) for each subject starting from the least desirable subject.<br>
+              2. Click <strong>Fill X Students (Ascending CGPA)</strong> to allot the lowest-CGPA students from that subject's eligible pool.<br>
+              3. The final most-desirable subject's strength is <strong>auto-calculated</strong> as the remaining students.
+            </p>
+            <div class="table-wrapper">
+              <table class="overview-table">
+                <thead>
+                  <tr>
+                    <th>Initial Desirability Rank</th>
+                    <th>Course Code</th>
+                    <th>Subject Name</th>
+                    <th>Initial Interest Count</th>
+                    <th>Unallotted Eligible</th>
+                    <th>Required Strength (X)</th>
+                    <th>Currently Allotted</th>
+                    <th>Step Action</th>
+                  </tr>
+                </thead>
+                <tbody>${poolRankRowsHtml}</tbody>
+              </table>
+            </div>
+            <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" style="flex:unset; padding:9px 16px; font-size:13px;" onclick="runFullPrefPoolSequence('${st}')">⚡ Auto-Run All Steps in Sequence</button>
+              ${allottedCount > 0 ? `<button type="button" class="btn btn-danger" style="flex:unset; padding:9px 16px; font-size:13px;" onclick="undoPrefPoolAllotment('${st}')">↩️ Undo Pool Allotment (${allottedCount})</button>` : ''}
+            </div>
+          </div>
+        `;
+      }
 
       const block = document.createElement('div');
       block.className = 'subject-type-block';
       block.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <div>
-            <strong style="font-size:1.02rem; color:var(--navy);">${st}</strong>
-            ${modeTagHtml}
-          </div>
-          <span class="badge-info">Method: ${cfg.method === 'FCFS' ? 'First Come - First Served' : (cfg.method === 'CGPA' ? 'CGPA (Up to 5 Choices)' : 'Random Allocation (Min 10 Seats Priority)')}</span>
+          <strong style="font-size:1.02rem; color:var(--navy);">${st}</strong>
+          <span class="badge-info">Method: ${getMethodDisplayName(cfg.method)}</span>
         </div>
         <p class="field-note" style="margin-top:4px;">Edit any subject's <strong>Max Seats</strong> below and click <strong>Revise Max Seats &amp; Recalculate</strong> to update limits and recalculate allotments.</p>
         <div class="table-wrapper">
@@ -2412,9 +2595,13 @@
         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
           ${actionBtns}
         </div>
-        ${optimizerSectionHtml}
+        ${methodExtraSectionHtml}
       `;
       typesContainer.appendChild(block);
+
+      if (cfg.method === "PREF_POOL") {
+        setTimeout(() => recalculateFinalPoolSubjectCount(st), 0);
+      }
 
       if (cfg.method === "CGPA" && lastOptimizedPlanByType[st]) {
         setTimeout(() => {
@@ -2427,13 +2614,16 @@
       }
     });
 
+    // Render Student Roster Table (showing Desirable Pool for PREF_POOL or Choices 1-5 for CGPA)
     const thead = document.getElementById('mgr-roster-head');
     const tbody = document.getElementById('mgr-roster-body');
     const cgpaColTitle = d.cgpaUptoSem ? `CGPA (Up to ${d.cgpaUptoSem})` : `CGPA (Enter / Edit)`;
 
     let headHtml = `<tr><th>Sl No</th><th>Class</th><th>KTU ID</th><th>Student Name</th><th>${cgpaColTitle}</th>`;
     subjectTypes.forEach(st => {
-      headHtml += `<th>${st} (Allotted)</th><th>${st} (Choices 1–5)</th>`;
+      const cfg = d.subjectConfigs[st];
+      const prefLabel = (cfg && cfg.method === "PREF_POOL") ? `${st} (Desirable Pool)` : `${st} (Choices 1–5)`;
+      headHtml += `<th>${st} (Allotted)</th><th>${prefLabel}</th>`;
     });
     headHtml += `<th>First Selection Time</th><th>Student Options</th></tr>`;
     thead.innerHTML = headHtml;
@@ -2442,8 +2632,9 @@
 
     studentEntries.forEach(([sid, sInfo], idx) => {
       const subData = (d.cgpaSubmissions && d.cgpaSubmissions[sid]) ? d.cgpaSubmissions[sid] : null;
-      const hasCgpa = subData && subData.cgpa !== undefined && subData.cgpa !== null && subData.cgpa !== "" && Number(subData.cgpa) > 0;
-      const rawCgpaVal = (subData && subData.cgpa !== undefined && subData.cgpa !== null) ? subData.cgpa : "";
+      const currentCgpaNum = getStudentCgpa(d, sid);
+      const hasCgpa = currentCgpaNum > 0;
+      const rawCgpaVal = currentCgpaNum > 0 ? currentCgpaNum : "";
       const slDisplay = sInfo.slNo || (idx + 1);
 
       let hasAnyStudentData = Boolean(subData);
@@ -2470,6 +2661,7 @@
       `;
 
       subjectTypes.forEach(st => {
+        const cfg = d.subjectConfigs[st];
         const allottedCode = (d.allocations && d.allocations[st] && d.allocations[st][sid]) ? d.allocations[st][sid] : null;
         if (allottedCode) hasAnyStudentData = true;
 
@@ -2481,7 +2673,14 @@
           : '<span style="color:var(--text-muted);">Pending</span>';
 
         let choiceText = '-';
-        if (subData && subData.choices && subData.choices[st]) {
+        if (cfg && cfg.method === "PREF_POOL") {
+          const poolSub = (d.prefPoolSubmissions && d.prefPoolSubmissions[st]) ? d.prefPoolSubmissions[st][sid] : null;
+          if (poolSub && poolSub.agreedToLearnRemaining) {
+            hasAnyStudentData = true;
+            const desList = Array.isArray(poolSub.desirableCodes) ? poolSub.desirableCodes : [];
+            choiceText = desList.length > 0 ? `{ ${desList.join(", ")} }` : "-";
+          }
+        } else if (subData && subData.choices && subData.choices[st]) {
           const orderedChoices = getStudentChoiceList(subData.choices[st]);
           if (orderedChoices.length > 0) {
             choiceText = orderedChoices.map((code, cIdx) => `${cIdx + 1}: ${code}`).join(' | ');
@@ -2509,7 +2708,266 @@
     renderAuditLogTable();
   }
 
-  /* --- OPTIMUM SEAT CAPACITY FINDER --- */
+  /* --- PREFERENCE SUBJECT POOL ALLOTMENT LOGIC (FACULTY / ADMIN) --- */
+  function recalculateFinalPoolSubjectCount(subjectType) {
+    const d = activeManagerData;
+    if (!d) return;
+    const slug = slugify(subjectType);
+    const totalStudents = Object.keys(d.students || {}).length;
+    const quotaInputs = Array.from(document.querySelectorAll(`.pool-quota-input-${slug}`));
+
+    let sumAssignedQuotas = 0;
+    quotaInputs.forEach(inp => {
+      const val = parseInt(inp.value) || 0;
+      sumAssignedQuotas += Math.max(0, val);
+    });
+
+    const remainingForFinal = Math.max(0, totalStudents - sumAssignedQuotas);
+    const badgeEl = document.getElementById(`pool-final-auto-count-${slug}`);
+    if (badgeEl) {
+      badgeEl.innerText = `${remainingForFinal} students (Auto: ${totalStudents} − ${sumAssignedQuotas})`;
+    }
+  }
+
+  function fillNextPrefPoolSubjectStep(subjectType, targetSubCode) {
+    const d = activeManagerData;
+    const cfg = d.subjectConfigs[subjectType];
+    if (!cfg) return;
+
+    const slug = slugify(subjectType);
+    const quotaInp = document.querySelector(`.pool-quota-input-${slug}[data-sub-code="${targetSubCode}"]`);
+    const requiredX = quotaInp ? parseInt(quotaInp.value) : 10;
+
+    if (isNaN(requiredX) || requiredX < 1) {
+      alert("Please enter a valid required student strength X (at least 1).");
+      if (quotaInp) quotaInp.focus();
+      return;
+    }
+
+    const currentAllot = { ...((d.allocations && d.allocations[subjectType]) || {}) };
+    const poolSubmissions = (d.prefPoolSubmissions && d.prefPoolSubmissions[subjectType]) || {};
+    const orderedStudents = getOrderedStudentEntries(d.students);
+
+    // Filter unallotted students who confirmed they are ready to learn remaining subjects
+    // and whose desirable subject pool contains `targetSubCode`
+    const eligibleStudents = [];
+    orderedStudents.forEach(([sid, sInfo], idx) => {
+      if (currentAllot[sid]) return;
+      const entry = poolSubmissions[sid];
+      if (!entry || !entry.agreedToLearnRemaining) return;
+      const desList = Array.isArray(entry.desirableCodes) ? entry.desirableCodes : [];
+      if (desList.includes(targetSubCode)) {
+        eligibleStudents.push({
+          sid: sid,
+          cgpa: getStudentCgpa(d, sid),
+          order: (sInfo.order !== undefined) ? Number(sInfo.order) : idx
+        });
+      }
+    });
+
+    if (eligibleStudents.length === 0) {
+      alert(`No unallotted students have "${targetSubCode}" in their desirable subject pool.`);
+      return;
+    }
+
+    // Sort eligible students by CGPA in ASCENDING order (lowest CGPA selected first)
+    eligibleStudents.sort((a, b) => {
+      if (a.cgpa !== b.cgpa) return a.cgpa - b.cgpa;
+      return a.order - b.order;
+    });
+
+    const alreadyInThisSub = Object.values(currentAllot).filter(c => c === targetSubCode).length;
+    const needed = Math.max(0, requiredX - alreadyInThisSub);
+    if (needed === 0) {
+      alert(`${targetSubCode} already has ${alreadyInThisSub} students allotted (meets or exceeds X = ${requiredX}).`);
+      return;
+    }
+
+    const selectedBatch = eligibleStudents.slice(0, needed);
+    selectedBatch.forEach(item => {
+      currentAllot[item.sid] = targetSubCode;
+    });
+
+    // Save quota & updated maxStudents for this subject
+    const updatedSubjects = cfg.subjects.map(s =>
+      s.code === targetSubCode ? { ...s, maxStudents: requiredX } : s
+    );
+
+    const updates = {};
+    updates[`allocations/${subjectType}`] = currentAllot;
+    updates[`prefPoolQuotas/${subjectType}/${targetSubCode}`] = requiredX;
+    updates[`subjectConfigs/${subjectType}/subjects`] = updatedSubjects;
+
+    db.ref(`allocations/${activeManagerToken}`).update(updates).then(() => {
+      if (!activeManagerData.allocations) activeManagerData.allocations = {};
+      if (!activeManagerData.prefPoolQuotas) activeManagerData.prefPoolQuotas = {};
+      if (!activeManagerData.prefPoolQuotas[subjectType]) activeManagerData.prefPoolQuotas[subjectType] = {};
+      activeManagerData.allocations[subjectType] = currentAllot;
+      activeManagerData.prefPoolQuotas[subjectType][targetSubCode] = requiredX;
+      activeManagerData.subjectConfigs[subjectType].subjects = updatedSubjects;
+      renderAllocationManager();
+      alert(`Allotted ${selectedBatch.length} lowest-CGPA student(s) from the desirable pool to ${targetSubCode} (Target Strength X = ${requiredX}).`);
+    }).catch(err => alert("Error allotting subject from pool: " + err.message));
+  }
+
+  function fillFinalPrefPoolSubject(subjectType, finalSubCode) {
+    const d = activeManagerData;
+    const cfg = d.subjectConfigs[subjectType];
+    if (!cfg) return;
+
+    const currentAllot = { ...((d.allocations && d.allocations[subjectType]) || {}) };
+    const poolSubmissions = (d.prefPoolSubmissions && d.prefPoolSubmissions[subjectType]) || {};
+    const orderedStudents = getOrderedStudentEntries(d.students);
+
+    const remainingStudents = [];
+    orderedStudents.forEach(([sid, sInfo], idx) => {
+      if (currentAllot[sid]) return;
+      const entry = poolSubmissions[sid];
+      if (!entry || !entry.agreedToLearnRemaining) return;
+      remainingStudents.push({
+        sid: sid,
+        cgpa: getStudentCgpa(d, sid),
+        order: (sInfo.order !== undefined) ? Number(sInfo.order) : idx
+      });
+    });
+
+    if (remainingStudents.length === 0) {
+      alert("No unallotted students remaining to assign to the final subject.");
+      return;
+    }
+
+    // Sort remaining students by CGPA ascending
+    remainingStudents.sort((a, b) => {
+      if (a.cgpa !== b.cgpa) return a.cgpa - b.cgpa;
+      return a.order - b.order;
+    });
+
+    remainingStudents.forEach(item => {
+      currentAllot[item.sid] = finalSubCode;
+    });
+
+    const totalInFinal = Object.values(currentAllot).filter(c => c === finalSubCode).length;
+    const updatedSubjects = cfg.subjects.map(s =>
+      s.code === finalSubCode ? { ...s, maxStudents: totalInFinal } : s
+    );
+
+    const updates = {};
+    updates[`allocations/${subjectType}`] = currentAllot;
+    updates[`prefPoolQuotas/${subjectType}/${finalSubCode}`] = totalInFinal;
+    updates[`subjectConfigs/${subjectType}/subjects`] = updatedSubjects;
+
+    db.ref(`allocations/${activeManagerToken}`).update(updates).then(() => {
+      if (!activeManagerData.allocations) activeManagerData.allocations = {};
+      if (!activeManagerData.prefPoolQuotas) activeManagerData.prefPoolQuotas = {};
+      if (!activeManagerData.prefPoolQuotas[subjectType]) activeManagerData.prefPoolQuotas[subjectType] = {};
+      activeManagerData.allocations[subjectType] = currentAllot;
+      activeManagerData.prefPoolQuotas[subjectType][finalSubCode] = totalInFinal;
+      activeManagerData.subjectConfigs[subjectType].subjects = updatedSubjects;
+      renderAllocationManager();
+      alert(`Allotted all ${remainingStudents.length} remaining student(s) to the final subject ${finalSubCode} (Total Allotted: ${totalInFinal}).`);
+    }).catch(err => alert("Error allotting final subject: " + err.message));
+  }
+
+  function runFullPrefPoolSequence(subjectType) {
+    const d = activeManagerData;
+    const cfg = d.subjectConfigs[subjectType];
+    if (!cfg) return;
+
+    const slug = slugify(subjectType);
+    const rankedSubjects = computeInitialPoolDesirabilityRanking(d, subjectType);
+    if (rankedSubjects.length === 0) return;
+
+    const poolSubmissions = (d.prefPoolSubmissions && d.prefPoolSubmissions[subjectType]) || {};
+    const orderedStudents = getOrderedStudentEntries(d.students);
+
+    const newAllot = {};
+    const newQuotas = {};
+    const updatedSubjectsMap = {};
+
+    // Process each subject in locked initial desirability order (least desirable #1 -> second least -> ... -> final)
+    rankedSubjects.forEach((item, idx) => {
+      const isLast = idx === rankedSubjects.length - 1;
+      const quotaInp = document.querySelector(`.pool-quota-input-${slug}[data-sub-code="${item.code}"]`);
+      const targetX = !isLast ? Math.max(1, parseInt(quotaInp ? quotaInp.value : 10) || 10) : Infinity;
+
+      const eligible = [];
+      orderedStudents.forEach(([sid, sInfo], sIdx) => {
+        if (newAllot[sid]) return;
+        const entry = poolSubmissions[sid];
+        if (!entry || !entry.agreedToLearnRemaining) return;
+        const desList = Array.isArray(entry.desirableCodes) ? entry.desirableCodes : [];
+        if (isLast || desList.includes(item.code)) {
+          eligible.push({
+            sid: sid,
+            cgpa: getStudentCgpa(d, sid),
+            order: (sInfo.order !== undefined) ? Number(sInfo.order) : sIdx
+          });
+        }
+      });
+
+      // Ascending CGPA order (lowest CGPA first)
+      eligible.sort((a, b) => {
+        if (a.cgpa !== b.cgpa) return a.cgpa - b.cgpa;
+        return a.order - b.order;
+      });
+
+      const chosen = isLast ? eligible : eligible.slice(0, targetX);
+      chosen.forEach(stItem => {
+        newAllot[stItem.sid] = item.code;
+      });
+
+      const actualCount = chosen.length;
+      newQuotas[item.code] = isLast ? actualCount : targetX;
+      updatedSubjectsMap[item.code] = isLast ? actualCount : targetX;
+    });
+
+    const updatedSubjects = cfg.subjects.map(s => ({
+      ...s,
+      maxStudents: updatedSubjectsMap[s.code] !== undefined ? updatedSubjectsMap[s.code] : s.maxStudents
+    }));
+
+    const updates = {};
+    updates[`allocations/${subjectType}`] = newAllot;
+    updates[`autoAssigned/${subjectType}`] = null;
+    updates[`prefPoolQuotas/${subjectType}`] = newQuotas;
+    updates[`subjectConfigs/${subjectType}/subjects`] = updatedSubjects;
+
+    db.ref(`allocations/${activeManagerToken}`).update(updates).then(() => {
+      if (!activeManagerData.allocations) activeManagerData.allocations = {};
+      if (!activeManagerData.autoAssigned) activeManagerData.autoAssigned = {};
+      if (!activeManagerData.prefPoolQuotas) activeManagerData.prefPoolQuotas = {};
+      activeManagerData.allocations[subjectType] = newAllot;
+      activeManagerData.autoAssigned[subjectType] = {};
+      activeManagerData.prefPoolQuotas[subjectType] = newQuotas;
+      activeManagerData.subjectConfigs[subjectType].subjects = updatedSubjects;
+      renderAllocationManager();
+      alert(`Preference Subject Pool sequential allotment completed for ${subjectType}!\n${Object.keys(newAllot).length} student(s) allotted from least desirable to most desirable in ascending CGPA order.`);
+    }).catch(err => alert("Error running preference pool sequence: " + err.message));
+  }
+
+  function undoPrefPoolAllotment(subjectType) {
+    const d = activeManagerData;
+    const currentAllot = (d.allocations && d.allocations[subjectType]) ? d.allocations[subjectType] : {};
+    const count = Object.keys(currentAllot).length;
+    if (count === 0) return;
+
+    if (!confirm(`Undo Preference Subject Pool allotment for ${count} student(s) in ${subjectType}?\n(Students' submitted desirable subject pools will remain preserved.)`)) {
+      return;
+    }
+
+    const updates = {};
+    updates[`allocations/${subjectType}`] = null;
+    updates[`autoAssigned/${subjectType}`] = null;
+
+    db.ref(`allocations/${activeManagerToken}`).update(updates).then(() => {
+      if (activeManagerData.allocations) delete activeManagerData.allocations[subjectType];
+      if (activeManagerData.autoAssigned) delete activeManagerData.autoAssigned[subjectType];
+      renderAllocationManager();
+      alert(`Undid Preference Subject Pool allotment for ${subjectType}.`);
+    }).catch(err => alert("Error undoing pool allotment: " + err.message));
+  }
+
+  /* --- OPTIMUM SEAT CAPACITY FINDER (TOP X% DESCENDING CGPA -> CHOICE 1 OR 2) --- */
   function evaluateTopTierAndRemainingWithCaps(applicants, topXCount, subjects, capsByCode) {
     const countMap = {};
     subjects.forEach(s => { countMap[s.code] = 0; });
@@ -2599,7 +3057,7 @@
         if (cList.length > 0) {
           applicants.push({
             sid: sid,
-            cgpa: parseFloat(entry.cgpa) || 0,
+            cgpa: getStudentCgpa(d, sid),
             choices: cList
           });
         }
@@ -2607,7 +3065,7 @@
     });
 
     if (applicants.length === 0) {
-      alert(`No students have submitted CGPA choices for ${subjectType} yet. Please wait for student submissions before optimizing seat capacities.`);
+      alert(`No students have submitted choices for ${subjectType} yet. Please wait for student submissions before optimizing seat capacities.`);
       return;
     }
 
@@ -2619,21 +3077,14 @@
 
     const demand1 = {};
     const demand2 = {};
-    const totalDemandAllChoices = {};
     subjects.forEach(s => {
       demand1[s.code] = 0;
       demand2[s.code] = 0;
-      totalDemandAllChoices[s.code] = 0;
     });
 
     applicants.forEach(app => {
       if (app.choices[0] && demand1[app.choices[0]] !== undefined) demand1[app.choices[0]]++;
       if (app.choices[1] && demand2[app.choices[1]] !== undefined) demand2[app.choices[1]]++;
-      app.choices.forEach((c, idx) => {
-        if (totalDemandAllChoices[c] !== undefined) {
-          totalDemandAllChoices[c] += (5 - idx);
-        }
-      });
     });
 
     const equalShareFloor = Math.floor(totalStudentsInPool / Math.max(1, subjects.length));
@@ -2893,7 +3344,7 @@
     db.ref(`allocations/${activeManagerToken}`).update(updates).then(() => {
       activeManagerData.subjectConfigs[subjectType].subjects = updatedSubjects;
       renderAllocationManager();
-      alert(`Optimum seat capacities applied and saved for ${subjectType}!\n\nNo allotment was run automatically — you can now run CGPA Allotment, CGPA Serial Allotment, or Random Allotment whenever ready.`);
+      alert(`Optimum seat capacities applied and saved for ${subjectType}!\n\nNo allotment was run automatically — you can now run CGPA Allotment or Random Allotment whenever ready.`);
     }).catch(err => alert("Error saving optimum seats: " + err.message));
   }
 
@@ -3021,9 +3472,9 @@
     }
 
     const method = cfg.method;
-    const activeAllocMode = (d.allocationModeUsed && d.allocationModeUsed[subjectType]) || "CGPA_PASS";
 
     if (method === "CGPA") {
+      // Single Descending CGPA Allotment: sort students by CGPA descending; exhaust all choices 1..5 per student
       const maxMap = {};
       const countMap = {};
       updatedSubjects.forEach(s => {
@@ -3042,7 +3493,7 @@
           if (choiceList.length > 0) {
             applicants.push({
               sid: sid,
-              cgpa: parseFloat(entry.cgpa) || 0,
+              cgpa: getStudentCgpa(d, sid),
               choices: choiceList
             });
           }
@@ -3051,29 +3502,16 @@
 
       applicants.sort((a, b) => b.cgpa - a.cgpa);
 
-      if (activeAllocMode === "CGPA_SERIAL") {
-        applicants.forEach(app => {
-          for (let cIdx = 0; cIdx < app.choices.length; cIdx++) {
-            const desiredCode = app.choices[cIdx];
-            if (desiredCode && countMap[desiredCode] !== undefined && countMap[desiredCode] < maxMap[desiredCode]) {
-              allocated[app.sid] = desiredCode;
-              countMap[desiredCode]++;
-              break;
-            }
+      applicants.forEach(app => {
+        for (let cIdx = 0; cIdx < app.choices.length; cIdx++) {
+          const desiredCode = app.choices[cIdx];
+          if (desiredCode && countMap[desiredCode] !== undefined && countMap[desiredCode] < maxMap[desiredCode]) {
+            allocated[app.sid] = desiredCode;
+            countMap[desiredCode]++;
+            break;
           }
-        });
-      } else {
-        for (let passIdx = 0; passIdx < 5; passIdx++) {
-          applicants.forEach(app => {
-            if (allocated[app.sid]) return;
-            const desiredCode = app.choices[passIdx];
-            if (desiredCode && countMap[desiredCode] !== undefined && countMap[desiredCode] < maxMap[desiredCode]) {
-              allocated[app.sid] = desiredCode;
-              countMap[desiredCode]++;
-            }
-          });
         }
-      }
+      });
 
       updates[`allocations/${subjectType}`] = allocated;
       updates[`autoAssigned/${subjectType}`] = null;
@@ -3085,8 +3523,7 @@
         activeManagerData.allocations[subjectType] = allocated;
         activeManagerData.autoAssigned[subjectType] = {};
         renderAllocationManager();
-        const modeDesc = activeAllocMode === "CGPA_SERIAL" ? "CGPA Serial Allotment" : "CGPA Merit Allotment";
-        alert(`Revised max seats saved and ${modeDesc} recalculated for ${subjectType}!\n${Object.keys(allocated).length} of ${applicants.length} applicants allotted.`);
+        alert(`Revised max seats saved and CGPA Allotment recalculated for ${subjectType}!\n${Object.keys(allocated).length} of ${applicants.length} applicants allotted.`);
       }).catch(err => alert("Error recalculating CGPA allotment: " + err.message));
 
     } else if (method === "RANDOM") {
@@ -3107,6 +3544,13 @@
         renderAllocationManager();
         alert(`Revised max seats saved and Random Allotment recalculated (prioritizing min 10 seats per subject) for ${subjectType}!\n${Object.keys(newAllot).length} students allotted.`);
       }).catch(err => alert("Error recalculating random allotment: " + err.message));
+
+    } else if (method === "PREF_POOL") {
+      db.ref(`allocations/${activeManagerToken}`).update(updates).then(() => {
+        activeManagerData.subjectConfigs[subjectType].subjects = updatedSubjects;
+        renderAllocationManager();
+        alert(`Max seat limits updated for ${subjectType}. Use the Preference Subject Pool controls below to fill subjects sequentially.`);
+      }).catch(err => alert("Error updating max seats: " + err.message));
 
     } else {
       const currentAllot = { ...((d.allocations && d.allocations[subjectType]) || {}) };
@@ -3166,7 +3610,7 @@
     const sInfo = d.students ? d.students[sid] : null;
     const studentLabel = sInfo ? `${sInfo.name} (${sInfo.ktuId})` : sid;
 
-    if (!confirm(`Delete all entered options, CGPA submission, and allotted subjects for ${studentLabel}?\n\nThis will free their selected subject slots so they can re-enter their choices.`)) {
+    if (!confirm(`Delete all entered options, submissions, and allotted subjects for ${studentLabel}?\n\nThis will free their selected subject slots so they can re-enter their choices.`)) {
       return;
     }
 
@@ -3195,6 +3639,7 @@
     subjectTypes.forEach(st => {
       updates[`allocations/${st}/${sid}`] = null;
       updates[`autoAssigned/${st}/${sid}`] = null;
+      updates[`prefPoolSubmissions/${st}/${sid}`] = null;
     });
 
     db.ref(`allocations/${activeManagerToken}`).update(updates).then(() => {
@@ -3206,6 +3651,9 @@
         }
         if (activeManagerData.autoAssigned && activeManagerData.autoAssigned[st]) {
           delete activeManagerData.autoAssigned[st][sid];
+        }
+        if (activeManagerData.prefPoolSubmissions && activeManagerData.prefPoolSubmissions[st]) {
+          delete activeManagerData.prefPoolSubmissions[st][sid];
         }
       });
       if (!activeManagerData.activityLogs) activeManagerData.activityLogs = {};
@@ -3226,10 +3674,19 @@
       return;
     }
 
-    db.ref(`allocations/${activeManagerToken}/cgpaSubmissions/${sid}/cgpa`).set(val).then(() => {
-      if (!activeManagerData.cgpaSubmissions) activeManagerData.cgpaSubmissions = {};
-      if (!activeManagerData.cgpaSubmissions[sid]) activeManagerData.cgpaSubmissions[sid] = {};
-      activeManagerData.cgpaSubmissions[sid].cgpa = val;
+    const updates = {};
+    updates[`students/${sid}/cgpa`] = val;
+    if (activeManagerData.cgpaSubmissions && activeManagerData.cgpaSubmissions[sid]) {
+      updates[`cgpaSubmissions/${sid}/cgpa`] = val;
+    }
+
+    db.ref(`allocations/${activeManagerToken}`).update(updates).then(() => {
+      if (activeManagerData.students && activeManagerData.students[sid]) {
+        activeManagerData.students[sid].cgpa = val;
+      }
+      if (activeManagerData.cgpaSubmissions && activeManagerData.cgpaSubmissions[sid]) {
+        activeManagerData.cgpaSubmissions[sid].cgpa = val;
+      }
 
       input.classList.toggle('cgpa-missing-highlight', val <= 0);
       if (btnEl) {
@@ -3256,10 +3713,14 @@
         inp.focus();
         return;
       }
-      updates[`cgpaSubmissions/${sid}/cgpa`] = val;
-      if (!activeManagerData.cgpaSubmissions) activeManagerData.cgpaSubmissions = {};
-      if (!activeManagerData.cgpaSubmissions[sid]) activeManagerData.cgpaSubmissions[sid] = {};
-      activeManagerData.cgpaSubmissions[sid].cgpa = val;
+      updates[`students/${sid}/cgpa`] = val;
+      if (activeManagerData.students && activeManagerData.students[sid]) {
+        activeManagerData.students[sid].cgpa = val;
+      }
+      if (activeManagerData.cgpaSubmissions && activeManagerData.cgpaSubmissions[sid]) {
+        updates[`cgpaSubmissions/${sid}/cgpa`] = val;
+        activeManagerData.cgpaSubmissions[sid].cgpa = val;
+      }
       updatedCount++;
     }
 
@@ -3274,8 +3735,8 @@
     }).catch(err => alert("Error saving CGPAs: " + err.message));
   }
 
-  /* --- 10. CGPA ALLOCATION (PASS-BY-PASS & SERIAL), UNDO & RANDOM FILL --- */
-  function runCgpaAllocation(subjectType) {
+  /* --- 10. SINGLE CGPA ALLOTMENT (DESCENDING CGPA — ALL CHOICES PER STUDENT), UNDO & RANDOM FILL --- */
+  function runCgpaAllotment(subjectType) {
     const d = activeManagerData;
     const cfg = d.subjectConfigs[subjectType];
     if (!cfg) return;
@@ -3299,7 +3760,7 @@
         if (choiceList.length > 0) {
           applicants.push({
             sid: sid,
-            cgpa: parseFloat(entry.cgpa) || 0,
+            cgpa: getStudentCgpa(d, sid),
             choices: choiceList
           });
         }
@@ -3307,106 +3768,15 @@
     });
 
     if (applicants.length === 0) {
-      alert(`No students have submitted CGPA choices for ${subjectType} yet.`);
+      alert(`No students have submitted choices for ${subjectType} yet.`);
       return;
     }
 
+    // Sort all applicants strictly by CGPA descending (roster order breaks exact ties)
     applicants.sort((a, b) => b.cgpa - a.cgpa);
 
-    for (let passIdx = 0; passIdx < 5; passIdx++) {
-      applicants.forEach(app => {
-        if (allocated[app.sid]) return;
-        const desiredCode = app.choices[passIdx];
-        if (desiredCode && countMap[desiredCode] !== undefined && countMap[desiredCode] < maxMap[desiredCode]) {
-          allocated[app.sid] = desiredCode;
-          countMap[desiredCode]++;
-        }
-      });
-    }
-
-    const updates = {};
-    updates[`allocations/${subjectType}`] = allocated;
-    updates[`autoAssigned/${subjectType}`] = null;
-    updates[`allocationModeUsed/${subjectType}`] = "CGPA_PASS";
-
-    db.ref(`allocations/${activeManagerToken}`).update(updates).then(() => {
-      if (!activeManagerData.allocations) activeManagerData.allocations = {};
-      if (!activeManagerData.autoAssigned) activeManagerData.autoAssigned = {};
-      if (!activeManagerData.allocationModeUsed) activeManagerData.allocationModeUsed = {};
-      activeManagerData.allocations[subjectType] = allocated;
-      activeManagerData.autoAssigned[subjectType] = {};
-      activeManagerData.allocationModeUsed[subjectType] = "CGPA_PASS";
-      renderAllocationManager();
-      alert(`CGPA Merit Allocation (Pass-by-Pass: 1st to 5th Choices) completed for ${subjectType}!\n${Object.keys(allocated).length} of ${applicants.length} applicants allotted.`);
-    }).catch(err => alert("Error saving CGPA allocation: " + err.message));
-  }
-
-  function undoCgpaAllocation(subjectType) {
-    const d = activeManagerData;
-    const currentAllot = (d.allocations && d.allocations[subjectType]) ? d.allocations[subjectType] : {};
-    const count = Object.keys(currentAllot).length;
-
-    if (count === 0) {
-      alert(`No CGPA allotments found to undo for ${subjectType}.`);
-      return;
-    }
-
-    if (!confirm(`Undo CGPA Merit Allocation for all ${count} allotted student(s) in ${subjectType}?\n\n(Student CGPA scores and Choice 1–5 preferences will remain saved so you can re-run allocation anytime.)`)) {
-      return;
-    }
-
-    const updates = {};
-    updates[`allocations/${subjectType}`] = null;
-    updates[`autoAssigned/${subjectType}`] = null;
-    updates[`allocationModeUsed/${subjectType}`] = null;
-
-    db.ref(`allocations/${activeManagerToken}`).update(updates).then(() => {
-      if (activeManagerData.allocations) delete activeManagerData.allocations[subjectType];
-      if (activeManagerData.autoAssigned) delete activeManagerData.autoAssigned[subjectType];
-      if (activeManagerData.allocationModeUsed) delete activeManagerData.allocationModeUsed[subjectType];
-      renderAllocationManager();
-      alert(`Undid CGPA Merit Allocation for ${subjectType}! All student preferences remain preserved.`);
-    }).catch(err => alert("Error undoing CGPA allocation: " + err.message));
-  }
-
-  function runCgpaSerialAllocation(subjectType) {
-    const d = activeManagerData;
-    const cfg = d.subjectConfigs[subjectType];
-    if (!cfg) return;
-
-    const subjects = cfg.subjects || [];
-    const maxMap = {};
-    const countMap = {};
-    subjects.forEach(s => {
-      maxMap[s.code] = s.maxStudents;
-      countMap[s.code] = 0;
-    });
-
-    const allocated = {};
-    const applicants = [];
-
-    const orderedStudents = getOrderedStudentEntries(d.students);
-    orderedStudents.forEach(([sid]) => {
-      const entry = d.cgpaSubmissions ? d.cgpaSubmissions[sid] : null;
-      if (entry && entry.choices && entry.choices[subjectType]) {
-        const choiceList = getStudentChoiceList(entry.choices[subjectType]);
-        if (choiceList.length > 0) {
-          applicants.push({
-            sid: sid,
-            cgpa: parseFloat(entry.cgpa) || 0,
-            choices: choiceList
-          });
-        }
-      }
-    });
-
-    if (applicants.length === 0) {
-      alert(`No students have submitted CGPA choices for ${subjectType} yet.`);
-      return;
-    }
-
-    applicants.sort((a, b) => b.cgpa - a.cgpa);
-
+    // For each student in descending CGPA order, fill all available choices (1st..5th)
+    // before moving to the next lower-CGPA student
     applicants.forEach(app => {
       for (let cIdx = 0; cIdx < app.choices.length; cIdx++) {
         const desiredCode = app.choices[cIdx];
@@ -3421,46 +3791,41 @@
     const updates = {};
     updates[`allocations/${subjectType}`] = allocated;
     updates[`autoAssigned/${subjectType}`] = null;
-    updates[`allocationModeUsed/${subjectType}`] = "CGPA_SERIAL";
 
     db.ref(`allocations/${activeManagerToken}`).update(updates).then(() => {
       if (!activeManagerData.allocations) activeManagerData.allocations = {};
       if (!activeManagerData.autoAssigned) activeManagerData.autoAssigned = {};
-      if (!activeManagerData.allocationModeUsed) activeManagerData.allocationModeUsed = {};
       activeManagerData.allocations[subjectType] = allocated;
       activeManagerData.autoAssigned[subjectType] = {};
-      activeManagerData.allocationModeUsed[subjectType] = "CGPA_SERIAL";
       renderAllocationManager();
-      alert(`CGPA Serial Allotment (All Choices per Student in Descending CGPA Order) completed for ${subjectType}!\n${Object.keys(allocated).length} of ${applicants.length} applicants allotted.`);
-    }).catch(err => alert("Error saving CGPA Serial allocation: " + err.message));
+      alert(`CGPA Allotment (Descending CGPA Order — All Choices per Student) completed for ${subjectType}!\n${Object.keys(allocated).length} of ${applicants.length} applicants allotted.`);
+    }).catch(err => alert("Error saving CGPA allotment: " + err.message));
   }
 
-  function undoCgpaSerialAllocation(subjectType) {
+  function undoCgpaAllotment(subjectType) {
     const d = activeManagerData;
     const currentAllot = (d.allocations && d.allocations[subjectType]) ? d.allocations[subjectType] : {};
     const count = Object.keys(currentAllot).length;
 
     if (count === 0) {
-      alert(`No CGPA Serial allotments found to undo for ${subjectType}.`);
+      alert(`No CGPA allotments found to undo for ${subjectType}.`);
       return;
     }
 
-    if (!confirm(`Undo CGPA Serial Allotment for all ${count} allotted student(s) in ${subjectType}?\n\n(Student CGPA scores and Choice 1–5 preferences will remain saved so you can re-run allocation anytime.)`)) {
+    if (!confirm(`Undo CGPA Allotment for all ${count} allotted student(s) in ${subjectType}?\n\n(Student CGPA scores and Choice 1–5 preferences will remain saved so you can re-run allotment anytime.)`)) {
       return;
     }
 
     const updates = {};
     updates[`allocations/${subjectType}`] = null;
     updates[`autoAssigned/${subjectType}`] = null;
-    updates[`allocationModeUsed/${subjectType}`] = null;
 
     db.ref(`allocations/${activeManagerToken}`).update(updates).then(() => {
       if (activeManagerData.allocations) delete activeManagerData.allocations[subjectType];
       if (activeManagerData.autoAssigned) delete activeManagerData.autoAssigned[subjectType];
-      if (activeManagerData.allocationModeUsed) delete activeManagerData.allocationModeUsed[subjectType];
       renderAllocationManager();
-      alert(`Undid CGPA Serial Allotment for ${subjectType}! All student preferences remain preserved.`);
-    }).catch(err => alert("Error undoing CGPA Serial allocation: " + err.message));
+      alert(`Undid CGPA Allotment for ${subjectType}! All student preferences remain preserved.`);
+    }).catch(err => alert("Error undoing CGPA allotment: " + err.message));
   }
 
   function runRandomFillUnallotted(subjectType) {
@@ -3531,7 +3896,7 @@
       return;
     }
 
-    if (!confirm(`Undo random allocation for ${autoStudentIds.length} auto-assigned student(s) in ${subjectType}?\n(Students who selected via FCFS or CGPA will remain unchanged.)`)) {
+    if (!confirm(`Undo random allocation for ${autoStudentIds.length} auto-assigned student(s) in ${subjectType}?\n(Students who selected via FCFS, CGPA, or Preference Pool will remain unchanged.)`)) {
       return;
     }
 
@@ -3560,7 +3925,6 @@
 
     const currentAllot = (d.allocations && d.allocations[subjectType]) ? d.allocations[subjectType] : {};
     const autoFlags = (d.autoAssigned && d.autoAssigned[subjectType]) ? d.autoAssigned[subjectType] : {};
-    const allocModeUsed = (d.allocationModeUsed && d.allocationModeUsed[subjectType]) ? d.allocationModeUsed[subjectType] : cfg.method;
     const studentEntries = getOrderedStudentEntries(d.students);
     const cgpaSemLabel = d.cgpaUptoSem ? `Up to ${d.cgpaUptoSem}` : "-";
 
@@ -3571,19 +3935,19 @@
       ["Allotment Semester:", d.semester],
       ["CGPA Considered Up To:", cgpaSemLabel],
       ["Subject Type:", subjectType],
-      ["Allocation Method:", allocModeUsed],
+      ["Allocation Method:", getMethodDisplayName(cfg.method)],
       ["Exported On:", new Date().toLocaleString()],
       [],
-      ["Sl No", "Class", "KTU ID", "Student Name", `CGPA (${cgpaSemLabel})`, "Allotted Course Code", "Allotted Subject Name", "Allotted Choice (1–5)", "Allocation Source", "First Selection Time"]
+      ["Sl No", "Class", "KTU ID", "Student Name", `CGPA (${cgpaSemLabel})`, "Allotted Course Code", "Allotted Subject Name", "Allotted Choice / Source", "Allocation Method", "First Selection Time"]
     ];
 
     studentEntries.forEach(([sid, sInfo], idx) => {
       const subData = (d.cgpaSubmissions && d.cgpaSubmissions[sid]) ? d.cgpaSubmissions[sid] : null;
-      const cgpaVal = (subData && subData.cgpa !== undefined && subData.cgpa !== null) ? subData.cgpa : "";
+      const cgpaVal = getStudentCgpa(d, sid) || "";
       const code = currentAllot[sid] || "Unallotted";
       const subObj = cfg.subjects.find(x => x.code === code);
       const allottedChoiceStr = getAllottedChoiceLabel(d, sid, subjectType, code);
-      const source = !currentAllot[sid] ? "-" : (autoFlags[sid] ? "Random Auto-Fill" : allocModeUsed);
+      const source = !currentAllot[sid] ? "-" : (autoFlags[sid] ? "Random Auto-Fill" : getMethodDisplayName(cfg.method));
       const firstTs = (subData && (subData.firstSubmittedAt || subData.submittedAt))
         || (d.firstSelectionTimes && d.firstSelectionTimes[sid])
         || null;
@@ -3612,7 +3976,7 @@
     const ws = XLSX.utils.aoa_to_sheet(rows);
     ws['!cols'] = [
       { wch: 8 }, { wch: 10 }, { wch: 18 }, { wch: 32 },
-      { wch: 16 }, { wch: 22 }, { wch: 40 }, { wch: 24 }, { wch: 20 }, { wch: 24 }
+      { wch: 16 }, { wch: 22 }, { wch: 40 }, { wch: 24 }, { wch: 26 }, { wch: 24 }
     ];
 
     const wb = XLSX.utils.book_new();
@@ -3640,7 +4004,7 @@
 
     const header = ["Sl No", "Class", "KTU ID", "Student Name", `CGPA (${cgpaSemLabel})`, "First Selection Time"];
     subjectTypes.forEach(st => {
-      header.push(`${st} - Course Code`, `${st} - Subject Name`, `${st} - Allotted Choice (1–5)`);
+      header.push(`${st} - Course Code`, `${st} - Subject Name`, `${st} - Allotted Choice / Source`);
     });
     rows.push(header);
 
@@ -3648,7 +4012,7 @@
 
     studentEntries.forEach(([sid, sInfo], idx) => {
       const subData = (d.cgpaSubmissions && d.cgpaSubmissions[sid]) ? d.cgpaSubmissions[sid] : null;
-      const cgpaVal = (subData && subData.cgpa !== undefined && subData.cgpa !== null) ? subData.cgpa : "";
+      const cgpaVal = getStudentCgpa(d, sid) || "";
       const firstTs = (subData && (subData.firstSubmittedAt || subData.submittedAt))
         || (d.firstSelectionTimes && d.firstSelectionTimes[sid])
         || null;
@@ -3669,7 +4033,6 @@
     XLSX.writeFile(wb, `Complete_Subject_Allocation_${activeManagerToken}_${d.semester}.xlsx`);
   }
 
-  // Export Optimum Seat Data Excel (for one subject type or all subjects in the token)
   function downloadOptimumSeatsExcel(targetSubjectType = null) {
     if (!activeManagerData) return;
     const d = activeManagerData;
@@ -3737,7 +4100,7 @@
             "-",
             sub.maxStudents,
             sub.maxStudents,
-            cfg.method,
+            getMethodDisplayName(cfg.method),
             "Configured Capacity"
           ]);
         });
@@ -3757,7 +4120,6 @@
     XLSX.writeFile(wb, `Optimum_Seats_${suffix}_${activeManagerToken}_${d.semester}.xlsx`);
   }
 
-  // Export Student Choices & CGPA Excel (Designed for bulk CGPA / choice editing & re-upload)
   function downloadStudentChoicesExcel() {
     if (!activeManagerData) return;
     const d = activeManagerData;
@@ -3781,6 +4143,8 @@
         for (let c = 1; c <= 5; c++) {
           header.push(`${st} — Choice ${c}`);
         }
+      } else if (cfg && cfg.method === "PREF_POOL") {
+        header.push(`${st} — Desirable Subject Pool`);
       } else {
         header.push(`${st} — Selected Subject`);
       }
@@ -3791,7 +4155,7 @@
 
     studentEntries.forEach(([sid, sInfo], idx) => {
       const subData = (d.cgpaSubmissions && d.cgpaSubmissions[sid]) ? d.cgpaSubmissions[sid] : null;
-      const cgpaVal = (subData && subData.cgpa !== undefined && subData.cgpa !== null) ? subData.cgpa : "";
+      const cgpaVal = getStudentCgpa(d, sid) || "";
       const firstTs = (subData && (subData.firstSubmittedAt || subData.submittedAt))
         || (d.firstSelectionTimes && d.firstSelectionTimes[sid])
         || null;
@@ -3818,6 +4182,10 @@
             const code = stChoiceObj[`choice${c}`];
             r.push(code ? `${code} (${subMap[code] || ""})` : "-");
           }
+        } else if (cfg && cfg.method === "PREF_POOL") {
+          const poolSub = (d.prefPoolSubmissions && d.prefPoolSubmissions[st]) ? d.prefPoolSubmissions[st][sid] : null;
+          const desList = (poolSub && Array.isArray(poolSub.desirableCodes)) ? poolSub.desirableCodes : [];
+          r.push(desList.length > 0 ? desList.join(", ") : "-");
         } else {
           const code = (d.allocations && d.allocations[st] && d.allocations[st][sid]) ? d.allocations[st][sid] : null;
           r.push(code ? `${code} (${subMap[code] || ""})` : "-");
@@ -3836,7 +4204,6 @@
     XLSX.writeFile(wb, `Student_Choices_CGPA_${activeManagerToken}_${d.semester}.xlsx`);
   }
 
-  // Re-Upload Modified Student Choices & CGPA Excel to Bulk Update CGPA (and Choices if edited)
   function handleBulkStudentChoicesCgpaUpload(event) {
     const file = event.target.files[0];
     if (!file || !activeManagerData || !activeManagerToken) return;
@@ -3925,15 +4292,16 @@
             continue;
           }
 
-          if (!d.cgpaSubmissions) d.cgpaSubmissions = {};
-          if (!d.cgpaSubmissions[sid]) d.cgpaSubmissions[sid] = {};
-
           const rawCgpaCell = r[cgpaColIdx];
           if (rawCgpaCell !== undefined && rawCgpaCell !== null && String(rawCgpaCell).trim() !== "" && String(rawCgpaCell).trim() !== "-") {
             const parsedCgpa = parseFloat(rawCgpaCell);
             if (!isNaN(parsedCgpa) && parsedCgpa >= 0 && parsedCgpa <= 10) {
-              updates[`cgpaSubmissions/${sid}/cgpa`] = parsedCgpa;
-              d.cgpaSubmissions[sid].cgpa = parsedCgpa;
+              updates[`students/${sid}/cgpa`] = parsedCgpa;
+              if (d.students && d.students[sid]) d.students[sid].cgpa = parsedCgpa;
+              if (d.cgpaSubmissions && d.cgpaSubmissions[sid]) {
+                updates[`cgpaSubmissions/${sid}/cgpa`] = parsedCgpa;
+                d.cgpaSubmissions[sid].cgpa = parsedCgpa;
+              }
               cgpaUpdatedCount++;
             }
           }
@@ -3952,6 +4320,8 @@
 
             Object.entries(newChoicesBySt).forEach(([st, cObj]) => {
               if (Object.keys(cObj).length > 0) {
+                if (!d.cgpaSubmissions) d.cgpaSubmissions = {};
+                if (!d.cgpaSubmissions[sid]) d.cgpaSubmissions[sid] = {};
                 updates[`cgpaSubmissions/${sid}/choices/${st}`] = cObj;
                 if (!d.cgpaSubmissions[sid].choices) d.cgpaSubmissions[sid].choices = {};
                 d.cgpaSubmissions[sid].choices[st] = cObj;
@@ -3999,7 +4369,7 @@
       ["Exported Records:", logList.length],
       ["Exported On:", new Date().toLocaleString()],
       [],
-      ["Log #", "Attempt #", "Timestamp", "Class", "KTU ID", "Student Name", "Subject Category", "Submission / Resubmission Status", "Previous Selection", "New Selection", "CGPA Entered", "Device / Browser Info"]
+      ["Log #", "Attempt #", "Timestamp", "Class", "KTU ID", "Student Name", "Subject Category", "Submission / Resubmission Status", "Previous Selection", "New Selection", "CGPA (Faculty Record)", "Device / Browser Info"]
     ];
 
     if (logList.length === 0) {
@@ -4026,7 +4396,7 @@
     const ws = XLSX.utils.aoa_to_sheet(rows);
     ws['!cols'] = [
       { wch: 8 }, { wch: 12 }, { wch: 24 }, { wch: 10 }, { wch: 18 }, { wch: 28 },
-      { wch: 22 }, { wch: 30 }, { wch: 36 }, { wch: 36 }, { wch: 14 }, { wch: 42 }
+      { wch: 22 }, { wch: 30 }, { wch: 36 }, { wch: 36 }, { wch: 16 }, { wch: 42 }
     ];
 
     const wb = XLSX.utils.book_new();
@@ -4060,6 +4430,7 @@
       document.getElementById('stud-portal-sem').innerText = data.semester || "-";
       document.getElementById('stud-portal-cgpa-upto').innerText = data.cgpaUptoSem ? `Up to ${data.cgpaUptoSem}` : "Latest Available";
       document.getElementById('student-action-area').style.display = 'none';
+      document.getElementById('student-recorded-cgpa-display').style.display = 'none';
 
       const sel = document.getElementById('student-identity-select');
       sel.innerHTML = '<option value="">-- Choose Your Name / KTU ID --</option>';
@@ -4111,8 +4482,11 @@
   function onStudentIdentitySelected() {
     selectedStudentId = document.getElementById('student-identity-select').value;
     const area = document.getElementById('student-action-area');
+    const cgpaDisp = document.getElementById('student-recorded-cgpa-display');
+
     if (!selectedStudentId) {
       area.style.display = 'none';
+      cgpaDisp.style.display = 'none';
       cgpaPreviewActive = false;
       return;
     }
@@ -4172,14 +4546,6 @@
     const sid = selectedStudentId;
     if (!sid || !activeStudentToken) return;
 
-    const cgpaVal = parseFloat(document.getElementById('student-cgpa-input').value);
-    if (isNaN(cgpaVal) || cgpaVal <= 0 || cgpaVal > 10) {
-      const uptoText = activeStudentData && activeStudentData.cgpaUptoSem ? ` (Up to ${activeStudentData.cgpaUptoSem})` : "";
-      alert(`Please enter a valid CGPA${uptoText} between 0.01 and 10.00 first.`);
-      document.getElementById('student-cgpa-input').focus();
-      return;
-    }
-
     const d = activeStudentData;
     const subjectTypes = d.subjectTypes || Object.keys(d.subjectConfigs || {});
 
@@ -4212,8 +4578,9 @@
     }
   }
 
+  // Simulate Serial Descending-CGPA Allotment live for student preview
   function simulateLiveCgpaAllotmentForMe(subjectType, subjectsList, mySid, myCgpaVal, myDraftChoices) {
-    if (isNaN(myCgpaVal) || myCgpaVal <= 0 || myDraftChoices.length === 0) return null;
+    if (myDraftChoices.length === 0) return null;
 
     const d = activeStudentData;
     const submissions = d.cgpaSubmissions || {};
@@ -4245,7 +4612,7 @@
           if (cList.length > 0) {
             applicants.push({
               sid: sid,
-              cgpa: parseFloat(entry.cgpa) || 0,
+              cgpa: getStudentCgpa(d, sid),
               order: orderNum,
               choices: cList
             });
@@ -4260,16 +4627,16 @@
     });
 
     const allocated = {};
-    for (let passIdx = 0; passIdx < 5; passIdx++) {
-      applicants.forEach(app => {
-        if (allocated[app.sid]) return;
-        const desiredCode = app.choices[passIdx];
+    applicants.forEach(app => {
+      for (let cIdx = 0; cIdx < app.choices.length; cIdx++) {
+        const desiredCode = app.choices[cIdx];
         if (desiredCode && countMap[desiredCode] !== undefined && countMap[desiredCode] < maxMap[desiredCode]) {
           allocated[app.sid] = desiredCode;
           countMap[desiredCode]++;
+          break;
         }
-      });
-    }
+      }
+    });
 
     return allocated[mySid] || null;
   }
@@ -4281,13 +4648,8 @@
     const sid = selectedStudentId;
     if (!d || !sid) return;
 
-    const cgpaInput = document.getElementById('student-cgpa-input');
-    const typedCgpa = cgpaInput ? parseFloat(cgpaInput.value) : NaN;
-    const savedCgpa = (d.cgpaSubmissions && d.cgpaSubmissions[sid] && d.cgpaSubmissions[sid].cgpa !== undefined)
-      ? parseFloat(d.cgpaSubmissions[sid].cgpa)
-      : NaN;
-    const activeCgpa = !isNaN(typedCgpa) ? typedCgpa : savedCgpa;
-    const hasValidCgpa = !isNaN(activeCgpa) && activeCgpa > 0;
+    const activeCgpa = getStudentCgpa(d, sid);
+    const hasValidCgpa = activeCgpa > 0;
 
     const studentsMap = d.students || {};
     const submissions = d.cgpaSubmissions || {};
@@ -4322,9 +4684,9 @@
       });
 
       const myDraftCodes = mySelectedChoices.map(x => x.code);
-      if (!hasValidCgpa || myDraftCodes.length === 0) {
+      if (myDraftCodes.length === 0) {
         predictedBox.className = "predicted-allot-box warning-state";
-        predictedBox.innerHTML = `<strong>Probable Subject Allotted As of Now:</strong> Enter your CGPA and select your choices above, then click <strong>Save &amp; Preview Live Standing</strong>.`;
+        predictedBox.innerHTML = `<strong>Probable Subject Allotted As of Now:</strong> Select your choices above, then click <strong>Save &amp; Preview Live Standing</strong>.`;
       } else {
         const predictedCode = simulateLiveCgpaAllotmentForMe(st, cfg.subjects, sid, activeCgpa, myDraftCodes);
         if (predictedCode) {
@@ -4359,7 +4721,7 @@
             if (!studentsMap[otherSid]) return;
             if (!entry || !entry.choices || !entry.choices[st]) return;
 
-            const otherCgpa = parseFloat(entry.cgpa) || 0;
+            const otherCgpa = getStudentCgpa(d, otherSid);
             const otherOrder = (studentsMap[otherSid].order !== undefined)
               ? Number(studentsMap[otherSid].order)
               : Number.MAX_SAFE_INTEGER;
@@ -4378,7 +4740,7 @@
 
         const cCells = hasValidCgpa
           ? higherCounts.map(cnt => `<td><strong>${cnt}</strong></td>`).join('')
-          : `<td colspan="5" style="text-align:center; color:var(--text-muted);">Enter CGPA above to view counts</td>`;
+          : `<td colspan="5" style="text-align:center; color:var(--text-muted);">CGPA pending faculty upload</td>`;
 
         return `
           <tr>
@@ -4393,11 +4755,162 @@
     });
   }
 
+  /* --- PREFERENCE SUBJECT POOL STUDENT INTERACTION HELPERS --- */
+  function onPrefPoolLeastDesirableChanged(subjectType) {
+    const d = activeStudentData;
+    if (!d || !d.subjectConfigs || !d.subjectConfigs[subjectType]) return;
+    const subjects = d.subjectConfigs[subjectType].subjects || [];
+    const slug = slugify(subjectType);
+
+    const sel1 = document.getElementById(`pref-pool-least1-${slug}`);
+    const sel2 = document.getElementById(`pref-pool-least2-${slug}`);
+    if (!sel1 || !sel2) return;
+
+    const val1 = sel1.value;
+    let val2 = sel2.value;
+    if (val1 && val2 === val1) {
+      val2 = "";
+    }
+
+    // Filter dropdown 2 so least-desirable #1 cannot be chosen twice
+    let opts2Html = `<option value="">-- Select 2nd Least Desirable Subject --</option>`;
+    subjects.forEach(sub => {
+      if (sub.code !== val1) {
+        const isSel = sub.code === val2 ? "selected" : "";
+        opts2Html += `<option value="${sub.code}" ${isSel}>${sub.code} — ${sub.name}</option>`;
+      }
+    });
+    sel2.innerHTML = opts2Html;
+    sel2.value = val2;
+
+    // Update live display of the remaining desirable subjects
+    const remContainer = document.getElementById(`pref-pool-remaining-list-${slug}`);
+    if (!remContainer) return;
+
+    const excluded = new Set([val1, val2].filter(Boolean));
+    const remainingSubs = subjects.filter(s => !excluded.has(s.code));
+
+    if (excluded.size < 2) {
+      remContainer.innerHTML = `<span style="color:var(--text-muted); font-size:0.86rem;">Select two least desirable subjects above to view your remaining desirable subject pool.</span>`;
+    } else {
+      remContainer.innerHTML = remainingSubs.map(s =>
+        `<span class="desirable-pill">${escapeHtml(s.code)} — ${escapeHtml(s.name)}</span>`
+      ).join('');
+    }
+  }
+
+  function submitPrefPoolChoices(subjectType) {
+    const sid = selectedStudentId;
+    if (!sid || !activeStudentToken) return;
+
+    const d = activeStudentData;
+    const cfg = d.subjectConfigs[subjectType];
+    if (!cfg) return;
+
+    const slug = slugify(subjectType);
+    const sel1 = document.getElementById(`pref-pool-least1-${slug}`);
+    const sel2 = document.getElementById(`pref-pool-least2-${slug}`);
+    const agreeCb = document.getElementById(`pref-pool-agree-${slug}`);
+
+    const least1 = sel1 ? sel1.value : "";
+    const least2 = sel2 ? sel2.value : "";
+
+    if (!least1 || !least2) {
+      alert("Please select TWO least desirable subjects before submitting.");
+      return;
+    }
+    if (least1 === least2) {
+      alert("The two least desirable subjects must be different.");
+      return;
+    }
+    if (!agreeCb || !agreeCb.checked) {
+      alert("Please tick the confirmation box stating that you are ready to learn any of the remaining subjects.");
+      return;
+    }
+
+    const subjects = cfg.subjects || [];
+    const leastDesirableCodes = [least1, least2];
+    const desirableCodes = subjects
+      .filter(s => s.code !== least1 && s.code !== least2)
+      .map(s => s.code);
+
+    const existingPoolSub = (d.prefPoolSubmissions && d.prefPoolSubmissions[subjectType])
+      ? d.prefPoolSubmissions[subjectType][sid]
+      : null;
+    const existingFirstTs = (existingPoolSub && (existingPoolSub.firstSubmittedAt || existingPoolSub.submittedAt))
+      || (d.firstSelectionTimes && d.firstSelectionTimes[sid])
+      || null;
+    const nowTs = Date.now();
+    const firstSubmittedAt = existingFirstTs || nowTs;
+
+    const updates = {};
+    updates[`prefPoolSubmissions/${subjectType}/${sid}`] = {
+      leastDesirableCodes: leastDesirableCodes,
+      desirableCodes: desirableCodes,
+      agreedToLearnRemaining: true,
+      firstSubmittedAt: firstSubmittedAt,
+      submittedAt: firstSubmittedAt,
+      updatedAt: existingFirstTs ? nowTs : null
+    };
+    if (!existingFirstTs) {
+      updates[`firstSelectionTimes/${sid}`] = firstSubmittedAt;
+    }
+
+    // Audit log entry
+    const sInfo = d.students ? d.students[sid] : null;
+    const prevDesStr = (existingPoolSub && Array.isArray(existingPoolSub.desirableCodes))
+      ? `Pool: {${existingPoolSub.desirableCodes.join(", ")}}`
+      : "None";
+    const newDesStr = `Pool: {${desirableCodes.join(", ")}} (Excluded: ${leastDesirableCodes.join(", ")})`;
+
+    const priorLogs = Object.values(d.activityLogs || {})
+      .filter(x => x.sid === sid && x.subjectType === subjectType && !(x.actionType || "").toLowerCase().includes("reset"));
+    const priorChangedCount = priorLogs.filter(x => {
+      const a = (x.actionType || "").toLowerCase();
+      return a.includes("changed") && !a.includes("unchanged");
+    }).length;
+
+    let actionType = "Initial Submission";
+    if (existingPoolSub) {
+      actionType = (prevDesStr === newDesStr)
+        ? "Unchanged Resubmission"
+        : `${getOrdinalWord(priorChangedCount + 1)} Changed Resubmission`;
+    }
+
+    const logKey = makeUniqueLogKey(nowTs, 0);
+    updates[`activityLogs/${logKey}`] = {
+      sid: sid,
+      ktuId: sInfo ? sInfo.ktuId : sid,
+      name: sInfo ? sInfo.name : "-",
+      className: sInfo ? sInfo.className : "-",
+      subjectType: subjectType,
+      actionType: actionType,
+      previousValue: prevDesStr,
+      newValue: newDesStr,
+      cgpa: getStudentCgpa(d, sid) || "-",
+      timestamp: nowTs,
+      deviceInfo: getClientDeviceLabel()
+    };
+
+    db.ref(`allocations/${activeStudentToken}`).update(updates).then(() => {
+      alert(`Your Desirable Subject Pool for ${subjectType} has been recorded successfully!\n\nRemaining Desirable Subjects: ${desirableCodes.join(", ")}`);
+    }).catch(err => alert("Error saving preference pool: " + err.message));
+  }
+
   function renderStudentSubjectCards() {
     const d = activeStudentData;
     const sid = selectedStudentId;
     const area = document.getElementById('student-action-area');
+    const cgpaDisp = document.getElementById('student-recorded-cgpa-display');
     area.innerHTML = '';
+
+    // Show student's official faculty-uploaded CGPA (read-only)
+    const studentCgpa = getStudentCgpa(d, sid);
+    const cgpaUptoLabel = d.cgpaUptoSem ? ` (Up to ${d.cgpaUptoSem})` : "";
+    cgpaDisp.style.display = 'block';
+    cgpaDisp.innerHTML = studentCgpa > 0
+      ? `<strong>Official Recorded CGPA${cgpaUptoLabel}:</strong> <span class="badge-active" style="font-size:0.86rem;">${studentCgpa.toFixed(2)}</span>`
+      : `<strong>Official Recorded CGPA${cgpaUptoLabel}:</strong> <span class="badge-warning-soft">Not yet uploaded by faculty</span>`;
 
     const existingCgpaSub = (d.cgpaSubmissions && d.cgpaSubmissions[sid]) ? d.cgpaSubmissions[sid] : null;
     const firstSelectionTs = (existingCgpaSub && (existingCgpaSub.firstSubmittedAt || existingCgpaSub.submittedAt))
@@ -4431,7 +4944,7 @@
         card.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <strong style="font-size:1.02rem; color:var(--navy);">${st}</strong>
-            <span class="badge-info">Method: Random Allocation</span>
+            <span class="badge-info">Method: Random Allotment</span>
           </div>
           <div style="margin-top:12px; padding:14px; background:#ecfdf5; border-radius:8px; border:1px solid #6ee7b7;">
             ${myAllottedSub
@@ -4492,6 +5005,79 @@
             </table>
           </div>
         `;
+      } else if (method === "PREF_POOL") {
+        // Allotment from Preference Subject Pool (Select TWO least desirable subjects + confirm ready to learn remaining)
+        const slug = slugify(st);
+        const existingPoolSub = (d.prefPoolSubmissions && d.prefPoolSubmissions[st])
+          ? d.prefPoolSubmissions[st][sid]
+          : null;
+        const savedLeast = (existingPoolSub && Array.isArray(existingPoolSub.leastDesirableCodes))
+          ? existingPoolSub.leastDesirableCodes
+          : [];
+        const savedAgreed = Boolean(existingPoolSub && existingPoolSub.agreedToLearnRemaining);
+
+        const optionsHtml = cfg.subjects.map(sub =>
+          `<option value="${sub.code}">${sub.code} — ${sub.name}</option>`
+        ).join('');
+
+        card.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <strong style="font-size:1.02rem; color:var(--navy);">${st}</strong>
+            <span class="badge-info">Method: Allotment from Preference Subject Pool</span>
+          </div>
+          ${myAllottedSub ? `
+            <div style="margin-top:10px; padding:12px; background:#ecfdf5; border-radius:8px; border:1px solid #6ee7b7;">
+              <strong>Official Allotted Subject:</strong> <span style="color:#065f46; font-weight:700;">${myAllottedSub.code} — ${myAllottedSub.name}</span>
+            </div>
+          ` : ''}
+          <p class="field-note" style="margin-top:8px;">
+            Select <strong>TWO of the least desirable subjects</strong> that you want to exclude. All remaining subjects will form your desirable subject pool (with equal priority).
+          </p>
+          <div class="form-row" style="margin-top:12px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="pref-pool-least1-${slug}">1st Least Desirable Subject (Exclude):</label>
+              <select id="pref-pool-least1-${slug}" onchange="onPrefPoolLeastDesirableChanged('${st}')">
+                <option value="">-- Select 1st Least Desirable Subject --</option>
+                ${optionsHtml}
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="pref-pool-least2-${slug}">2nd Least Desirable Subject (Exclude):</label>
+              <select id="pref-pool-least2-${slug}" onchange="onPrefPoolLeastDesirableChanged('${st}')">
+                <option value="">-- Select 2nd Least Desirable Subject --</option>
+                ${optionsHtml}
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-top:14px; padding:12px 14px; background:var(--surface-tint); border:1px solid var(--border); border-radius:8px;">
+            <label style="margin-bottom:6px; font-size:0.84rem;">Your Remaining Desirable Subject Pool (Equal Priority):</label>
+            <div id="pref-pool-remaining-list-${slug}"></div>
+          </div>
+
+          <div style="margin-top:14px;">
+            <label class="checkbox-card" style="background:#f0fdf4; border-color:#86efac;">
+              <input type="checkbox" id="pref-pool-agree-${slug}" ${savedAgreed ? "checked" : ""}>
+              <span>I confirm that I am ready to learn any of the remaining subjects listed above.</span>
+            </label>
+          </div>
+
+          <div style="margin-top:14px;">
+            <button type="button" class="btn btn-success" style="flex:unset; padding:11px 22px;" onclick="submitPrefPoolChoices('${st}')">✅ Submit Desirable Subject Pool</button>
+          </div>
+        `;
+
+        setTimeout(() => {
+          const s1 = document.getElementById(`pref-pool-least1-${slug}`);
+          const s2 = document.getElementById(`pref-pool-least2-${slug}`);
+          if (s1 && savedLeast[0]) s1.value = savedLeast[0];
+          onPrefPoolLeastDesirableChanged(st);
+          if (s2 && savedLeast[1]) {
+            s2.value = savedLeast[1];
+            onPrefPoolLeastDesirableChanged(st);
+          }
+        }, 0);
+
       } else if (method === "CGPA") {
         hasCgpaSubjects = true;
         const slug = slugify(st);
@@ -4519,7 +5105,7 @@
         card.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <strong style="font-size:1.02rem; color:var(--navy);">${st}</strong>
-            <span class="badge-info">Method: CGPA Merit (Up to ${maxChoicesAllowed} Choices)</span>
+            <span class="badge-info">Method: CGPA Allotment (Up to ${maxChoicesAllowed} Choices)</span>
           </div>
           ${myAllottedSub ? `
             <div style="margin-top:10px; padding:12px; background:#ecfdf5; border-radius:8px; border:1px solid #6ee7b7;">
@@ -4576,29 +5162,19 @@
     });
 
     if (hasCgpaSubjects) {
-      const existingSub = (d.cgpaSubmissions && d.cgpaSubmissions[sid]) ? d.cgpaSubmissions[sid] : null;
-      const savedCgpa = existingSub && existingSub.cgpa !== undefined ? existingSub.cgpa : "";
-      const cgpaUptoLabel = d.cgpaUptoSem ? ` (Up to ${d.cgpaUptoSem})` : "";
-
       const cgpaBox = document.createElement('div');
       cgpaBox.className = 'panel-box';
       cgpaBox.style.background = '#eff6ff';
       cgpaBox.style.borderColor = '#93c5fd';
       cgpaBox.innerHTML = `
-        <div class="step-header">Preview &amp; Submit Your CGPA${cgpaUptoLabel} &amp; Preferences</div>
+        <div class="step-header">Preview &amp; Submit Your Subject Preferences</div>
         <p class="field-note" style="margin-bottom:12px;">
-          1. Enter your official <strong>CGPA${cgpaUptoLabel}</strong> and click <strong>Save &amp; Preview Live Standing</strong> to check your probable subject.<br>
+          1. Click <strong>Save &amp; Preview Live Standing</strong> to see your probable allotted subject based on your official recorded CGPA.<br>
           2. Click <strong>Save &amp; Submit Choices</strong> to permanently record your preferences.
         </p>
-        <div class="form-row" style="align-items:flex-end; flex-wrap:wrap;">
-          <div class="form-group" style="margin-bottom:0; max-width:270px;">
-            <label>Enter Your CGPA${cgpaUptoLabel} (0.00 – 10.00):</label>
-            <input type="number" id="student-cgpa-input" step="0.01" min="0" max="10" value="${savedCgpa}" placeholder="e.g. 8.65" oninput="if(cgpaPreviewActive) refreshStudentCgpaLiveStats()">
-          </div>
-          <div style="display:flex; gap:12px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-navy" style="flex:unset; padding:11px 20px;" onclick="previewStudentCgpaStanding()">🔍 Save &amp; Preview Live Standing</button>
-            <button type="button" class="btn btn-success" style="flex:unset; padding:11px 22px;" onclick="submitStudentCgpaChoices()">✅ Save &amp; Submit Choices</button>
-          </div>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-navy" style="flex:unset; padding:11px 20px;" onclick="previewStudentCgpaStanding()">🔍 Save &amp; Preview Live Standing</button>
+          <button type="button" class="btn btn-success" style="flex:unset; padding:11px 22px;" onclick="submitStudentCgpaChoices()">✅ Save &amp; Submit Choices</button>
         </div>
       `;
       area.appendChild(cgpaBox);
@@ -4678,7 +5254,7 @@
           actionType: actionType,
           previousValue: prevCode || "None",
           newValue: targetCode,
-          cgpa: "-",
+          cgpa: getStudentCgpa(activeStudentData, sid) || "-",
           timestamp: nowTs,
           deviceInfo: getClientDeviceLabel()
         });
@@ -4686,20 +5262,14 @@
     });
   }
 
-  /* --- 14. SAVE & SUBMIT STUDENT CGPA & UP TO 5 PREFERENCES (WITH AUDIT LOGGING) --- */
+  /* --- 14. SAVE & SUBMIT STUDENT SUBJECT CHOICES (USING FACULTY-UPLOADED CGPA) --- */
   function submitStudentCgpaChoices() {
     const sid = selectedStudentId;
     if (!sid || !activeStudentToken) return;
 
-    const cgpaVal = parseFloat(document.getElementById('student-cgpa-input').value);
-    if (isNaN(cgpaVal) || cgpaVal <= 0 || cgpaVal > 10) {
-      const uptoText = activeStudentData && activeStudentData.cgpaUptoSem ? ` (Up to ${activeStudentData.cgpaUptoSem})` : "";
-      alert(`Please enter a valid CGPA${uptoText} between 0.01 and 10.00.`);
-      return;
-    }
-
-    const choices = {};
     const d = activeStudentData;
+    const studentCgpa = getStudentCgpa(d, sid);
+    const choices = {};
     const subjectTypes = d.subjectTypes || Object.keys(d.subjectConfigs || {});
 
     for (const st of subjectTypes) {
@@ -4745,7 +5315,7 @@
 
     const updates = {};
     updates[`cgpaSubmissions/${sid}`] = {
-      cgpa: cgpaVal,
+      cgpa: studentCgpa,
       choices: choices,
       firstSubmittedAt: firstSubmittedAt,
       submittedAt: firstSubmittedAt,
@@ -4760,11 +5330,11 @@
 
     Object.entries(choices).forEach(([st, newChoiceObj], stIdx) => {
       const newList = getStudentChoiceList(newChoiceObj);
-      const newSig = buildNormalizedChoiceSignature(newList, cgpaVal);
+      const newSig = buildNormalizedChoiceSignature(newList, studentCgpa);
 
       const prevChoiceObj = (existingSub && existingSub.choices && existingSub.choices[st]) ? existingSub.choices[st] : null;
       const prevList = getStudentChoiceList(prevChoiceObj);
-      const prevSig = buildNormalizedChoiceSignature(prevList, existingSub ? existingSub.cgpa : null);
+      const prevSig = buildNormalizedChoiceSignature(prevList, existingSub ? existingSub.cgpa : studentCgpa);
 
       const priorLogsForSt = Object.values(d.activityLogs || {})
         .filter(x => x.sid === sid && x.subjectType === st && !(x.actionType || "").toLowerCase().includes("reset"));
@@ -4776,7 +5346,7 @@
 
       let actionType = "Initial Submission";
       if (existingSub && prevList.length > 0) {
-        if (prevSig.fullSignature === newSig.fullSignature) {
+        if (prevSig.choicesOnly === newSig.choicesOnly) {
           actionType = "Unchanged Resubmission";
         } else {
           const changedNum = priorChangedCount + 1;
@@ -4794,7 +5364,7 @@
         actionType: actionType,
         previousValue: prevSig.fullSignature,
         newValue: newSig.fullSignature,
-        cgpa: cgpaVal,
+        cgpa: studentCgpa,
         timestamp: nowTs + stIdx,
         deviceInfo: deviceLabel
       };
@@ -4805,9 +5375,9 @@
       refreshStudentCgpaLiveStats();
       const firstTimeStr = formatTimestamp(firstSubmittedAt);
       if (existingFirstTs) {
-        alert(`Your updated CGPA and Subject Choices have been submitted!\n\nOriginal First Selection Time: ${firstTimeStr}`);
+        alert(`Your Subject Choices have been submitted!\n\nOriginal First Selection Time: ${firstTimeStr}`);
       } else {
-        alert(`Your CGPA and Subject Choices have been submitted successfully!\n\nRecorded Time: ${firstTimeStr}`);
+        alert(`Your Subject Choices have been submitted successfully!\n\nRecorded Time: ${firstTimeStr}`);
       }
     }).catch(err => alert("Error saving choices: " + err.message));
   }
