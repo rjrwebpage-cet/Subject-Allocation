@@ -377,6 +377,15 @@
       border-radius: 8px;
     }
 
+    .unallotted-pool-box {
+      margin-top: 14px;
+      padding: 14px 16px;
+      background: #fffbeb;
+      border: 1.5px solid #fcd34d;
+      border-left: 5px solid var(--amber);
+      border-radius: 8px;
+    }
+
     .optimizer-controls {
       display: flex;
       gap: 12px;
@@ -1285,7 +1294,6 @@
     return list;
   }
 
-  // Returns subjects ranked from Least Desirable (#1) to Most Desirable (#N) based on initial student desirable pools
   function computeInitialPoolDesirabilityRanking(d, subjectType) {
     const cfg = d.subjectConfigs ? d.subjectConfigs[subjectType] : null;
     if (!cfg) return [];
@@ -1342,13 +1350,10 @@
 
     return ranked.map((item, rankIdx) => ({
       ...item,
-      desirabilityRank: rankIdx + 1 // 1 = Least Desirable, N = Most Desirable
+      desirabilityRank: rankIdx + 1
     }));
   }
 
-  // Build the execution sequence for Preference Subject Pool:
-  // 1) Least desirable subject(s) first -> filled in ASCENDING CGPA order (lowest CGPA first)
-  // 2) Remaining subjects starting from MOST desirable -> 2nd most desirable -> ... -> filled in DESCENDING CGPA order (highest CGPA first)
   function buildPrefPoolExecutionSequence(rankedSubjects, leastCount = 2) {
     if (!rankedSubjects || rankedSubjects.length === 0) return [];
     const effectiveLeastCount = rankedSubjects.length <= 2
@@ -2545,9 +2550,7 @@
           </div>
         `;
       } else if (cfg.method === "PREF_POOL") {
-        // Build Preference Subject Pool Panel:
-        // Step 1: Least Desirable Subject(s) -> filled in ASCENDING CGPA order (lowest CGPA first)
-        // Step 2: Remaining Subjects from MOST Desirable -> 2nd Most Desirable -> ... -> filled in DESCENDING CGPA order (highest CGPA first)
+        // Build Preference Subject Pool Panel
         const rankedSubjects = computeInitialPoolDesirabilityRanking(d, st);
         const executionSeq = buildPrefPoolExecutionSequence(rankedSubjects, 2);
         const stPoolSubs = (d.prefPoolSubmissions && d.prefPoolSubmissions[st]) || {};
@@ -2567,6 +2570,7 @@
         const savedPoolQuotas = (d.prefPoolQuotas && d.prefPoolQuotas[st]) ? d.prefPoolQuotas[st] : {};
         const totalPoolStudents = studentEntries.length;
         const defaultPoolCeiling = cfg.subjects.length > 0 ? cfg.subjects[0].maxStudents : 60;
+        const defaultLeastFixedX = Math.min(10, defaultPoolCeiling);
 
         const top3LeastCodes = rankedSubjects.slice(0, Math.min(3, rankedSubjects.length)).map(x => x.code);
 
@@ -2643,18 +2647,22 @@
             </div>
             <p class="field-note" style="margin-top:5px;">
               • <strong>Pool-Only Rule:</strong> Students are ONLY selected for a subject if that subject is in their desirable pool.<br>
-              1. <strong>Least Desirable First (Steps 1–2):</strong> Filled in <strong>ascending CGPA order</strong> (lowest CGPA first) up to required strength <strong>X</strong>.<br>
+              1. <strong>Least Desirable First (Steps 1–2):</strong> Filled in <strong>ascending CGPA order</strong> (lowest CGPA first) up to fixed strength <strong>X</strong>.<br>
               2. <strong>Most Desirable Next (Step 3 onward):</strong> Remaining subjects are ordered from <strong>Most Desirable → 2nd Most Desirable → ...</strong> and filled in <strong>descending CGPA order</strong> (highest CGPA first).
             </p>
             ${nonSubmitterActionHtml ? `<div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">${nonSubmitterActionHtml}</div>` : ''}
 
-            <!-- POOL OPTIMUM SEAT FINDER -->
+            <!-- POOL OPTIMUM SEAT FINDER (WITH FIXED STRENGTH OF LEAST DESIRED & UNALLOTTED STUDENT RESCUE) -->
             <div class="optimizer-box" style="margin-top:12px;">
-              <strong style="color:var(--navy); font-size:0.92rem;">📐 Pool Optimum Seat Finder (100% Allotted From Desirable Subject Pool)</strong>
+              <strong style="color:var(--navy); font-size:0.92rem;">📐 Pool Optimum Seat Finder (Fixed Least-Desirable Strength &amp; Max Seat Ceiling)</strong>
               <p class="field-note" style="margin-top:3px;">
-                Simulates filling Least Desirable subjects (ascending CGPA) followed by Most Desirable → 2nd Most Desirable (descending CGPA) within Max Allowed Seats so <strong>all students get a subject from their desirable pool</strong>.
+                Fixes the seat strength of the least desirable subjects to your specified value and optimizes capacities for the remaining desirable subjects within Max Allowed Seats. If any students remain unallotted from their pool, their names and desirable subjects are listed below for direct allotment.
               </p>
               <div class="optimizer-controls">
+                <div class="form-group" style="margin-bottom:0; max-width:230px;">
+                  <label for="pool-opt-least-fixed-${slug}">Fixed Strength of Least Desired:</label>
+                  <input type="number" id="pool-opt-least-fixed-${slug}" min="1" max="500" value="${defaultLeastFixedX}" placeholder="e.g. 10">
+                </div>
                 <div class="form-group" style="margin-bottom:0; max-width:210px;">
                   <label for="pool-opt-ceiling-${slug}">Max Allowed Seats / Subject:</label>
                   <input type="number" id="pool-opt-ceiling-${slug}" min="1" max="500" value="${defaultPoolCeiling}" placeholder="e.g. 60">
@@ -2719,8 +2727,12 @@
           recalculateFinalPoolSubjectCount(st);
           if (lastPoolOptimizedPlanByType[st]) {
             const ceilInp = document.getElementById(`pool-opt-ceiling-${slug}`);
+            const leastInp = document.getElementById(`pool-opt-least-fixed-${slug}`);
             if (ceilInp && lastPoolOptimizedPlanByType[st].maxSeatCeiling) {
               ceilInp.value = lastPoolOptimizedPlanByType[st].maxSeatCeiling;
+            }
+            if (leastInp && lastPoolOptimizedPlanByType[st].fixedLeastStrength !== undefined) {
+              leastInp.value = lastPoolOptimizedPlanByType[st].fixedLeastStrength;
             }
             renderPoolOptimizerResultCard(st, lastPoolOptimizedPlanByType[st]);
           }
@@ -2834,7 +2846,7 @@
   }
 
   /* --- POOL OPTIMUM SEAT FINDER:
-     Least Desirable (Asc. CGPA) -> Most Desirable First, 2nd Most Desirable, etc. (Desc. CGPA) --- */
+     Fixed strength for Least Desirable (Asc. CGPA) -> Most Desirable First, 2nd Most Desirable, etc. (Desc. CGPA) --- */
   function simulatePrefPoolWithQuotas(executionSeq, confirmedStudents, quotasByCode) {
     const allottedBySid = {};
     const countByCode = {};
@@ -2874,8 +2886,17 @@
     if (!cfg) return;
 
     const slug = slugify(subjectType);
+    const leastFixedEl = document.getElementById(`pool-opt-least-fixed-${slug}`);
     const ceilingEl = document.getElementById(`pool-opt-ceiling-${slug}`);
+
+    const fixedLeastStrength = parseInt(leastFixedEl ? leastFixedEl.value : 10);
     const maxSeatCeiling = parseInt(ceilingEl ? ceilingEl.value : 60);
+
+    if (isNaN(fixedLeastStrength) || fixedLeastStrength < 1) {
+      alert("Please enter a valid Fixed Strength of Least Desired (at least 1).");
+      if (leastFixedEl) leastFixedEl.focus();
+      return;
+    }
 
     if (isNaN(maxSeatCeiling) || maxSeatCeiling < 1) {
       alert("Please enter a valid Max Allowed Seats per Subject (at least 1).");
@@ -2883,6 +2904,7 @@
       return;
     }
 
+    const effectiveLeastFixed = Math.min(fixedLeastStrength, maxSeatCeiling);
     const rankedSubjects = computeInitialPoolDesirabilityRanking(d, subjectType);
     const executionSeq = buildPrefPoolExecutionSequence(rankedSubjects, 2);
     const stPoolSubs = (d.prefPoolSubmissions && d.prefPoolSubmissions[subjectType]) || {};
@@ -2894,6 +2916,10 @@
       if (entry && entry.agreedToLearnRemaining && Array.isArray(entry.desirableCodes) && entry.desirableCodes.length > 0) {
         confirmedStudents.push({
           sid,
+          slNo: sInfo.slNo || (idx + 1),
+          className: sInfo.className || "-",
+          ktuId: sInfo.ktuId || sid,
+          name: sInfo.name || "-",
           cgpa: getStudentCgpa(d, sid),
           order: (sInfo.order !== undefined) ? Number(sInfo.order) : idx,
           desirableCodes: entry.desirableCodes
@@ -2906,32 +2932,29 @@
       return;
     }
 
-    // Start with a minimum viable floor (10 seats or proportional share) for least desirable subjects,
-    // and generous initial quotas (up to maxSeatCeiling) for most desirable subjects so high-CGPA students
-    // get accommodated in their favourite subjects first
-    const equalFloor = Math.floor(confirmedStudents.length / Math.max(1, executionSeq.length));
-    const baseLeastFloor = Math.min(10, maxSeatCeiling, Math.max(1, equalFloor));
-
+    // Lock least desirable subjects to `effectiveLeastFixed`, and optimize remaining desirable subjects
+    const desirableSteps = executionSeq.filter(s => s.phase !== "LEAST_DESIRABLE");
     const quotas = {};
     executionSeq.forEach(item => {
       if (item.phase === "LEAST_DESIRABLE") {
-        quotas[item.code] = baseLeastFloor;
+        quotas[item.code] = effectiveLeastFixed;
       } else {
-        quotas[item.code] = Math.min(maxSeatCeiling, Math.max(baseLeastFloor, Math.ceil(confirmedStudents.length / Math.max(1, executionSeq.length - 2))));
+        quotas[item.code] = Math.min(maxSeatCeiling, Math.max(1, Math.floor(confirmedStudents.length / Math.max(1, desirableSteps.length))));
       }
     });
 
     let simRes = simulatePrefPoolWithQuotas(executionSeq, confirmedStudents, quotas);
 
-    // Iteratively expand quotas of subjects that unblock remaining unallotted students (respecting maxSeatCeiling)
-    for (let iter = 0; iter < maxSeatCeiling * executionSeq.length; iter++) {
+    // Iteratively expand quotas ONLY for the desirable subjects (keeping least desirable fixed at `effectiveLeastFixed`)
+    // until all confirmed students get a subject from their desirable pool or desirable subjects reach maxSeatCeiling
+    for (let iter = 0; iter < maxSeatCeiling * desirableSteps.length; iter++) {
       if (simRes.unallottedStudents.length === 0) break;
 
-      const anyBelowCeiling = executionSeq.some(s => quotas[s.code] < maxSeatCeiling);
-      if (!anyBelowCeiling) break;
+      const anyDesirableBelowCeiling = desirableSteps.some(s => quotas[s.code] < maxSeatCeiling);
+      if (!anyDesirableBelowCeiling) break;
 
       const unblockCounts = {};
-      executionSeq.forEach(s => { unblockCounts[s.code] = 0; });
+      desirableSteps.forEach(s => { unblockCounts[s.code] = 0; });
 
       simRes.unallottedStudents.forEach(st => {
         st.desirableCodes.forEach(code => {
@@ -2941,13 +2964,11 @@
         });
       });
 
-      // Prefer expanding desirable subjects (Most Desirable -> 2nd Most Desirable) first before increasing least desirable quotas
       let bestCode = null;
       let bestScore = -1;
-      executionSeq.forEach(s => {
+      desirableSteps.forEach(s => {
         if (quotas[s.code] < maxSeatCeiling && unblockCounts[s.code] > 0) {
-          const desirabilityBonus = s.phase === "MOST_DESIRABLE" ? 1000 : 0;
-          const sc = desirabilityBonus + unblockCounts[s.code] * 10 - quotas[s.code];
+          const sc = unblockCounts[s.code] * 100 - quotas[s.code];
           if (sc > bestScore) {
             bestScore = sc;
             bestCode = s.code;
@@ -2960,12 +2981,12 @@
       simRes = simulatePrefPoolWithQuotas(executionSeq, confirmedStudents, quotas);
     }
 
-    // Trim unused excess slack above simulated usage
+    // Trim any unused excess slack above simulated usage on desirable subjects
     let sumQuotas = Object.values(quotas).reduce((a, b) => a + b, 0);
     while (sumQuotas > confirmedStudents.length) {
       let trimCode = null;
       let maxSlack = 0;
-      executionSeq.forEach(s => {
+      desirableSteps.forEach(s => {
         const used = simRes.countByCode[s.code] || 0;
         const slack = quotas[s.code] - used;
         if (slack > maxSlack) {
@@ -2983,15 +3004,18 @@
     const allCovered = simRes.unallottedStudents.length === 0;
 
     const plan = {
+      fixedLeastStrength: effectiveLeastFixed,
       maxSeatCeiling,
       totalConfirmed: confirmedStudents.length,
       allottedCount: simRes.allottedCount,
       unallottedCount: simRes.unallottedStudents.length,
+      unallottedStudents: simRes.unallottedStudents,
       achievedPct,
       allCovered,
       sumQuotas: Object.values(quotas).reduce((a, b) => a + b, 0),
       rows: executionSeq.map((s, idx) => ({
         stepNum: idx + 1,
+        phase: s.phase,
         stageLabel: s.stageLabel,
         code: s.code,
         name: s.name,
@@ -3010,23 +3034,92 @@
     const container = document.getElementById(`pool-opt-result-${slug}`);
     if (!container) return;
 
+    const cfg = activeManagerData ? activeManagerData.subjectConfigs[subjectType] : null;
+    const subNameMap = {};
+    if (cfg && cfg.subjects) {
+      cfg.subjects.forEach(s => { subNameMap[s.code] = s.name; });
+    }
+
     const rowsHtml = plan.rows.map((r, idx) => {
       const isLast = idx === plan.rows.length - 1;
+      const fixedNote = r.phase === "LEAST_DESIRABLE" ? ` <span class="badge-warning-soft">Fixed</span>` : "";
       return `
         <tr>
           <td><span class="badge-info">Step ${r.stepNum}: ${r.stageLabel}</span></td>
           <td><strong>${r.code}</strong></td>
           <td>${r.name}</td>
           <td>${r.interestCount}</td>
-          <td><span class="badge-active" style="font-size:0.84rem;">${r.optimumSeats} / ${plan.maxSeatCeiling} max</span>${isLast ? ' <span style="font-size:0.75rem; color:var(--text-muted);">(Final)</span>' : ''}</td>
+          <td><span class="badge-active" style="font-size:0.84rem;">${r.optimumSeats} / ${plan.maxSeatCeiling} max</span>${fixedNote}${isLast ? ' <span style="font-size:0.75rem; color:var(--text-muted);">(Final)</span>' : ''}</td>
           <td><strong>${r.expectedFilled}</strong></td>
         </tr>
       `;
     }).join('');
 
     const statusHtml = plan.allCovered
-      ? `<span style="color:var(--teal); font-weight:700;">✓ 100% (${plan.allottedCount} / ${plan.totalConfirmed} confirmed students)</span> allotted strictly from their desirable pool (Ceiling ≤ ${plan.maxSeatCeiling})`
-      : `<span style="color:var(--amber); font-weight:700;">⚠️ ${plan.achievedPct}% (${plan.allottedCount} / ${plan.totalConfirmed} students)</span> covered within ceiling ${plan.maxSeatCeiling} (${plan.unallottedCount} student(s) require higher ceiling)`;
+      ? `<span style="color:var(--teal); font-weight:700;">✓ 100% (${plan.allottedCount} / ${plan.totalConfirmed} confirmed students)</span> allotted strictly from their desirable pool (Least Fixed: ${plan.fixedLeastStrength}, Ceiling ≤ ${plan.maxSeatCeiling})`
+      : `<span style="color:var(--amber); font-weight:700;">⚠️ ${plan.achievedPct}% (${plan.allottedCount} / ${plan.totalConfirmed} students)</span> accommodated within ceiling ${plan.maxSeatCeiling} — <strong>${plan.unallottedCount} student(s)</strong> could not fit in their desirable subjects`;
+
+    // If any students remain unallotted from their desirable pool, list them with direct desirable-subject allotment options
+    let unallottedSectionHtml = '';
+    if (plan.unallottedStudents && plan.unallottedStudents.length > 0) {
+      const unallottedRowsHtml = plan.unallottedStudents.map((st, uIdx) => {
+        const currentAllottedCode = (activeManagerData && activeManagerData.allocations && activeManagerData.allocations[subjectType])
+          ? activeManagerData.allocations[subjectType][st.sid]
+          : null;
+
+        const desirableOptsHtml = st.desirableCodes.map(code => {
+          const isSel = currentAllottedCode === code ? "selected" : "";
+          return `<option value="${code}" ${isSel}>${code} — ${escapeHtml(subNameMap[code] || code)}</option>`;
+        }).join('');
+
+        return `
+          <tr>
+            <td>${uIdx + 1}</td>
+            <td>${escapeHtml(st.className)}</td>
+            <td><strong>${escapeHtml(st.ktuId)}</strong></td>
+            <td>${escapeHtml(st.name)}</td>
+            <td><strong>${st.cgpa > 0 ? st.cgpa.toFixed(2) : "-"}</strong></td>
+            <td><span style="font-size:0.82rem; color:var(--navy); font-weight:600;">{ ${escapeHtml(st.desirableCodes.join(", "))} }</span></td>
+            <td>
+              <div class="row-action-cluster">
+                <select id="unallotted-pool-select-${slug}-${st.sid}" style="width:auto; min-width:210px; padding:6px 8px; font-size:12.5px;">
+                  ${desirableOptsHtml}
+                </select>
+                <button type="button" class="btn btn-success" style="flex:unset; padding:6px 12px; font-size:12px;" onclick="allotSingleUnallottedFromDesirablePool('${subjectType}', '${st.sid}')">✅ Allot</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      unallottedSectionHtml = `
+        <div class="unallotted-pool-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <strong style="color:#92400e; font-size:0.92rem;">⚠️ Unallotted Students Outside Available Pool Seats (${plan.unallottedStudents.length} Student(s))</strong>
+            <button type="button" class="btn btn-warning" style="flex:unset; padding:7px 14px; font-size:12px;" onclick="allotAllUnallottedFromDesirablePool('${subjectType}')">⚡ Auto-Allot All ${plan.unallottedStudents.length} to Their Desirable Subjects</button>
+          </div>
+          <p class="field-note" style="margin-top:4px; color:#78350f;">
+            These students could not be accommodated in their desirable subjects under the current ceiling (${plan.maxSeatCeiling}). Select any subject from each student's <strong>desirable list</strong> below and click <strong>Allot</strong> (automatically adjusts that subject's seat capacity if needed).
+          </p>
+          <div class="table-wrapper" style="margin-top:8px;">
+            <table class="overview-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Class</th>
+                  <th>KTU ID</th>
+                  <th>Student Name</th>
+                  <th>CGPA</th>
+                  <th>Student's Desirable Pool</th>
+                  <th>Allot to Desirable Subject</th>
+                </tr>
+              </thead>
+              <tbody>${unallottedRowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
 
     container.style.display = 'block';
     container.innerHTML = `
@@ -3054,7 +3147,150 @@
       <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
         <button type="button" class="btn btn-success" style="flex:unset; padding:8px 16px; font-size:12.5px;" onclick="applyOptimumPoolSeatsOnly('${subjectType}')">✅ Apply Optimum Pool Seats to Inputs (Do Not Allot)</button>
       </div>
+      ${unallottedSectionHtml}
     `;
+  }
+
+  // Allot a single unallotted student directly into their chosen subject from their desirable list
+  function allotSingleUnallottedFromDesirablePool(subjectType, sid) {
+    const d = activeManagerData;
+    const cfg = d.subjectConfigs[subjectType];
+    if (!cfg) return;
+
+    const slug = slugify(subjectType);
+    const selEl = document.getElementById(`unallotted-pool-select-${slug}-${sid}`);
+    const chosenCode = selEl ? selEl.value : "";
+
+    if (!chosenCode) {
+      alert("Please select a subject from the student's desirable list.");
+      return;
+    }
+
+    const currentAllot = { ...((d.allocations && d.allocations[subjectType]) || {}) };
+    currentAllot[sid] = chosenCode;
+
+    // Count how many students are now in `chosenCode` and expand maxStudents/quota if needed so capacity stays valid
+    const newCountInSub = Object.values(currentAllot).filter(c => c === chosenCode).length;
+    const updatedSubjects = cfg.subjects.map(sub => {
+      if (sub.code === chosenCode && newCountInSub > sub.maxStudents) {
+        return { ...sub, maxStudents: newCountInSub };
+      }
+      return sub;
+    });
+
+    const updates = {};
+    updates[`allocations/${subjectType}/${sid}`] = chosenCode;
+    updates[`subjectConfigs/${subjectType}/subjects`] = updatedSubjects;
+    if (d.prefPoolQuotas && d.prefPoolQuotas[subjectType] && d.prefPoolQuotas[subjectType][chosenCode] !== undefined) {
+      if (newCountInSub > d.prefPoolQuotas[subjectType][chosenCode]) {
+        updates[`prefPoolQuotas/${subjectType}/${chosenCode}`] = newCountInSub;
+      }
+    }
+
+    const sInfo = d.students ? d.students[sid] : null;
+    const nowTs = Date.now();
+    const logKey = makeUniqueLogKey(nowTs, 0);
+    const logEntry = {
+      sid: sid,
+      ktuId: sInfo ? sInfo.ktuId : sid,
+      name: sInfo ? sInfo.name : "-",
+      className: sInfo ? sInfo.className : "-",
+      subjectType: subjectType,
+      actionType: "Manual Desirable-Pool Allotment by Staff",
+      previousValue: "Unallotted",
+      newValue: chosenCode,
+      cgpa: getStudentCgpa(d, sid) || "-",
+      timestamp: nowTs,
+      deviceInfo: `Staff (${currentStaffRole})`
+    };
+    updates[`activityLogs/${logKey}`] = logEntry;
+
+    db.ref(`allocations/${activeManagerToken}`).update(updates).then(() => {
+      if (!activeManagerData.allocations) activeManagerData.allocations = {};
+      if (!activeManagerData.allocations[subjectType]) activeManagerData.allocations[subjectType] = {};
+      activeManagerData.allocations[subjectType][sid] = chosenCode;
+      activeManagerData.subjectConfigs[subjectType].subjects = updatedSubjects;
+      if (activeManagerData.prefPoolQuotas && activeManagerData.prefPoolQuotas[subjectType] && updates[`prefPoolQuotas/${subjectType}/${chosenCode}`]) {
+        activeManagerData.prefPoolQuotas[subjectType][chosenCode] = newCountInSub;
+      }
+      if (!activeManagerData.activityLogs) activeManagerData.activityLogs = {};
+      activeManagerData.activityLogs[logKey] = logEntry;
+
+      renderAllocationManager();
+      alert(`Allotted ${sInfo ? sInfo.name : sid} to ${chosenCode} from their desirable subject pool!`);
+    }).catch(err => alert("Error allotting student: " + err.message));
+  }
+
+  // Batch-allot all listed unallotted students into their selected desirable subjects
+  function allotAllUnallottedFromDesirablePool(subjectType) {
+    const plan = lastPoolOptimizedPlanByType[subjectType];
+    if (!plan || !plan.unallottedStudents || plan.unallottedStudents.length === 0) return;
+
+    const d = activeManagerData;
+    const cfg = d.subjectConfigs[subjectType];
+    if (!cfg) return;
+
+    const slug = slugify(subjectType);
+    const currentAllot = { ...((d.allocations && d.allocations[subjectType]) || {}) };
+    const updates = {};
+    const nowTs = Date.now();
+    let assignedCount = 0;
+
+    plan.unallottedStudents.forEach((st, idx) => {
+      const selEl = document.getElementById(`unallotted-pool-select-${slug}-${st.sid}`);
+      const chosenCode = (selEl && selEl.value) ? selEl.value : (st.desirableCodes[0] || "");
+      if (!chosenCode) return;
+
+      currentAllot[st.sid] = chosenCode;
+      updates[`allocations/${subjectType}/${st.sid}`] = chosenCode;
+      assignedCount++;
+
+      const logKey = makeUniqueLogKey(nowTs, idx);
+      const logEntry = {
+        sid: st.sid,
+        ktuId: st.ktuId || st.sid,
+        name: st.name || "-",
+        className: st.className || "-",
+        subjectType: subjectType,
+        actionType: "Staff Desirable-Pool Allotment",
+        previousValue: "Unallotted",
+        newValue: chosenCode,
+        cgpa: st.cgpa || "-",
+        timestamp: nowTs + idx,
+        deviceInfo: `Staff (${currentStaffRole})`
+      };
+      updates[`activityLogs/${logKey}`] = logEntry;
+      if (!activeManagerData.activityLogs) activeManagerData.activityLogs = {};
+      activeManagerData.activityLogs[logKey] = logEntry;
+    });
+
+    // Update subject maxStudents/quotas where needed to accommodate the newly assigned students
+    const countByCode = {};
+    Object.values(currentAllot).forEach(code => {
+      countByCode[code] = (countByCode[code] || 0) + 1;
+    });
+
+    const updatedSubjects = cfg.subjects.map(sub => {
+      const filled = countByCode[sub.code] || 0;
+      return filled > sub.maxStudents ? { ...sub, maxStudents: filled } : sub;
+    });
+
+    updates[`subjectConfigs/${subjectType}/subjects`] = updatedSubjects;
+    if (d.prefPoolQuotas && d.prefPoolQuotas[subjectType]) {
+      Object.entries(countByCode).forEach(([code, cnt]) => {
+        if (d.prefPoolQuotas[subjectType][code] !== undefined && cnt > d.prefPoolQuotas[subjectType][code]) {
+          updates[`prefPoolQuotas/${subjectType}/${code}`] = cnt;
+          activeManagerData.prefPoolQuotas[subjectType][code] = cnt;
+        }
+      });
+    }
+
+    db.ref(`allocations/${activeManagerToken}`).update(updates).then(() => {
+      activeManagerData.allocations[subjectType] = currentAllot;
+      activeManagerData.subjectConfigs[subjectType].subjects = updatedSubjects;
+      renderAllocationManager();
+      alert(`Allotted all ${assignedCount} student(s) to subjects from their desirable pools!`);
+    }).catch(err => alert("Error batch-allotting students: " + err.message));
   }
 
   function applyOptimumPoolSeatsOnly(subjectType) {
@@ -3253,9 +3489,7 @@
     }).catch(err => alert("Error undoing auto-filled pools: " + err.message));
   }
 
-  /* --- PREFERENCE SUBJECT POOL STEP & FULL SEQUENCE ALLOTMENT:
-     1) Least Desirable Subject(s) -> Ascending CGPA (lowest CGPA first)
-     2) Most Desirable -> 2nd Most Desirable -> ... -> Descending CGPA (highest CGPA first) --- */
+  /* --- PREFERENCE SUBJECT POOL STEP & FULL SEQUENCE ALLOTMENT --- */
   function recalculateFinalPoolSubjectCount(subjectType) {
     const d = activeManagerData;
     if (!d) return;
@@ -3323,7 +3557,6 @@
       return;
     }
 
-    // Least desirable uses ASCENDING CGPA; Desirable subjects (Most Desirable first) use DESCENDING CGPA
     eligibleStudents.sort((a, b) => {
       if (a.cgpa !== b.cgpa) {
         return sortDir === "ASC" ? (a.cgpa - b.cgpa) : (b.cgpa - a.cgpa);
@@ -3397,7 +3630,6 @@
       return;
     }
 
-    // Final desirable subject fills in DESCENDING CGPA order
     eligibleRemainingStudents.sort((a, b) => {
       if (a.cgpa !== b.cgpa) return b.cgpa - a.cgpa;
       return a.order - b.order;
@@ -3467,7 +3699,6 @@
         }
       });
 
-      // Least desirable -> Ascending CGPA; Most desirable -> 2nd Most Desirable -> Descending CGPA
       eligible.sort((a, b) => {
         if (a.cgpa !== b.cgpa) {
           return item.cgpaOrder === "ASC" ? (a.cgpa - b.cgpa) : (b.cgpa - a.cgpa);
@@ -4614,7 +4845,7 @@
       ["Total Student Strength:", totalStudentsInPool],
       ["Exported On:", new Date().toLocaleString()],
       [],
-      ["Subject Type", "Course Code", "Subject Name", "Current Max Seats", "1st Choice / Pool Demand", "2nd Choice Demand", "Optimum Max Seats", "Max Allowed Ceiling", "Optimization Target", "Achieved Coverage"]
+      ["Subject Type", "Course Code", "Subject Name", "Current Max / Stage", "1st Choice / Pool Demand", "2nd Choice Demand", "Optimum Max Seats", "Max Allowed Ceiling", "Optimization Target", "Achieved Coverage"]
     ];
 
     subjectTypes.forEach(st => {
@@ -4668,7 +4899,7 @@
             "-",
             r.optimumSeats,
             plan.maxSeatCeiling,
-            "100% From Desirable Pool",
+            `Least Fixed: ${plan.fixedLeastStrength}`,
             `Expected Filled: ${r.expectedFilled}`
           ]);
         });
